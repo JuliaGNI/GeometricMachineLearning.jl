@@ -13,6 +13,13 @@ breaking release).
 > alongside the work. Where a release removed exported names the list is given; where it is a
 > reconstruction of intent, it says so.
 
+## [Unreleased] — targeting 0.10.2
+
+### Changed
+
+- **Removed the temporary `JULIA_PKG_SERVER: ""` workaround from `.github/workflows/Latex.yml`.**
+  The package-server registry lag that required bypassing it is resolved, matching `CI.yml`.
+
 ## [0.10.1] — 2026-11-25
 
 ### Added

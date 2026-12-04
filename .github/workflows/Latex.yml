@@ -6,10 +6,6 @@ on:
       - main
   pull_request:
 
-# Temporary: go straight to the General registry instead of through a package server; see the
-# comment in `CI.yml`. Same workaround as SymbolicNeuralNetworks.jl.
-env:
-  JULIA_PKG_SERVER: ""
 jobs:
   LatexDocs:
     runs-on: ubuntu-latest
