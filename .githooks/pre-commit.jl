@@ -6,6 +6,7 @@
 # One Julia process runs every stage except the load test, which runs in a child process:
 #
 #   0. test layout              BLOCKS   on a commit that touches test/, any file type
+#   0.5 check.jl, staged        WARNS    the tense lint of the added lines; see `checks`
 #   1. JuliaFormatter           BLOCKS   formatting is mechanical and always fixable
 #   2. fatou lint               WARNS    see `lint`
 #   2.5 unicode NFC             BLOCKS   the tree is NFC, so a non-NFC file is a regression
@@ -149,6 +150,31 @@ function test_layout(root)
     println("$(RED)test layout: FAILED$(NC) — the tests are not in the layout of the convention:")
     println(indent(split(join(found, "\n"), '\n')))
     return false
+end
+
+"""
+Stage 0.5: the stages of `.githooks/check.jl` on the staged diff, which only warn: the tense lint
+of the added lines. The `static` job of CI runs the same file on the diff of a pull request, where
+its stages block. A missing `check.jl`, or one that throws, is a warning, not a refusal, because
+nothing that it checks here blocks a commit.
+
+The script goes into a module of its own, as `test_layout` does, so its constants and functions
+do not meet the ones of this file.
+"""
+function checks(root)
+    script = joinpath(root, ".githooks", "check.jl")
+    if !isfile(script)
+        println("$(YELLOW)checks: .githooks/check.jl is missing$(NC) — re-run harness githooks --apply.")
+        return true
+    end
+    try
+        static = Module(:Checks)
+        Base.include(static, script)
+        return @invokelatest static.staged_stages()
+    catch e
+        println("$(YELLOW)checks: .githooks/check.jl failed$(NC) — ", sprint(showerror, e))
+        return true
+    end
 end
 
 """
@@ -603,6 +629,7 @@ function main()
     end
 
     ok = isempty(tests) || test_layout(root)
+    ok &= checks(root)
     if isempty(jl) && isempty(deleted)
         ok ||
             println("\n$(RED)pre-commit failed.$(NC) Use --no-verify only if you know why.\n")
