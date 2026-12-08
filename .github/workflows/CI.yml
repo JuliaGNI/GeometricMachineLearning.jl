@@ -370,3 +370,37 @@ jobs:
                         DocMeta.setdocmeta!(m, :DocTestSetup, :(using $name); recursive = true)
                     end
                     doctest(m)'
+
+    static:
+        # The stages of .githooks/check.jl on the diff of a pull request, which block here: a
+        # change of src/, ext/ or Project.toml outside [compat] needs a CHANGELOG entry, and no
+        # added line of a comment, a docstring or a docs page dates its text. The pre-commit hook
+        # runs the same file on the staged diff, where its stages only warn. A pull request only:
+        # a push to `main` has no base to compare with.
+        #
+        # The whole history is fetched, because the merge base of the two commits decides what the
+        # pull request changes. The commits come through the environment, never into the script.
+        if: github.event_name == 'pull_request'
+        name: Static checks
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: julia-actions/setup-julia@v3
+              with:
+                  version: "1"
+            - name: Static checks
+              env:
+                  BASE: ${{ github.event.pull_request.base.sha }}
+                  HEAD: ${{ github.event.pull_request.head.sha }}
+              run: |
+                  if [ ! -f .githooks/check.jl ]; then
+                    echo "::error::.githooks/check.jl is missing - run harness githooks --apply in this repository"
+                    exit 1
+                  fi
+                  julia --startup-file=no .githooks/check.jl range "$BASE" "$HEAD"
