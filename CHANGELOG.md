@@ -17,6 +17,13 @@ breaking release).
 
 ### Changed
 
+- **The package allows AbstractNeuralNetworks 0.11.** `AbstractNeuralNetworks = "0.10"` becomes
+  `"0.10, 0.11"`. The breaking change of 0.11 adds `input_dimension` and `output_dimension`
+  methods for a `Chain`; this package imports both functions and calls them on single layers
+  only, and defines no method of them for a `Chain`, so its code does not change. A package that
+  needs AbstractNeuralNetworks 0.11 can now resolve together with this package, once a
+  ReducedComplexityModeling release that admits 0.11 is registered.
+
 - **Removed the temporary `JULIA_PKG_SERVER: ""` workaround from `.github/workflows/Latex.yml`.**
   The package-server registry lag that required bypassing it is resolved, matching `CI.yml`.
 
