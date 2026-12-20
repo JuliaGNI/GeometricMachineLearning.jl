@@ -1,4 +1,5 @@
 using GeometricMachineLearning
+using GeometricMachineLearning: ForwardDiff, NetworkParameters
 using Test
 using Zygote: jacobian
 import Random
@@ -103,4 +104,51 @@ end
     @test_throws re NeuralNetwork(SymplecticAutoencoder(8, 4; n_decoder_blocks = 4), Float64)
     re0 = r"^(?:ArgumentError: )?n_blocks \(0\) must be at least 1\.$"
     @test_throws re0 NeuralNetwork(SymplecticAutoencoder(8, 4; n_decoder_blocks = 0), Float64)
+end
+
+# The claims of Formal's registry on the architectures, in exact arithmetic: the decoder of a
+# `SymplecticAutoencoder(6, 4)` is a symplectic immersion and its encoder a Poisson submersion.
+# The network is the encoder `GradientLayerQ(6)`, `PSDLayer(6, 4)` and the decoder
+# `GradientLayerQ(4)`, `PSDLayer(4, 6)`, with a polynomial activation and parameters in
+# `Rational{BigInt}`. Formal's architectures take cotangent lifts with `ΦᵀΦ = I`; a PSD weight
+# `[1 1; 0 1; 0 0]` violates it.
+const CLAIM_Q = Rational{BigInt}
+const CLAIM_Φ = CLAIM_Q[3//5 0; 4//5 0; 0 1]
+const CLAIM_Φ_NOT_ORTHONORMAL = CLAIM_Q[1 1; 0 1; 0 0]
+
+function claim_autoencoder(Φ_encoder, Φ_decoder)
+    arch = SymplecticAutoencoder(6, 4; n_encoder_layers = 1, n_encoder_blocks = 1,
+        n_decoder_layers = 1, n_decoder_blocks = 1, sympnet_upscale = 1,
+        activation = x -> x^3 / 3)
+    nn = NeuralNetwork(arch, Float64)
+    ps = (
+        L1 = (weight = CLAIM_Q[1 2 0; 0 1 -1; 1 0 1], bias = CLAIM_Q[1, 0, -1] / 2,
+            scale = CLAIM_Q[1, -1, 2] / 3),
+        L2 = (weight = Φ_encoder,),
+        L3 = (weight = CLAIM_Q[1 2; -1 1],
+            bias = CLAIM_Q[1, -1] / 2, scale = CLAIM_Q[2, 1] / 3),
+        L4 = (weight = Φ_decoder,))
+    NeuralNetwork(arch, nn.model, NetworkParameters(ps), nn.backend)
+end
+
+@testset "claim:sae:decoder-symplectic-immersion" begin
+    J₂, J₃ = poisson_matrix(4, CLAIM_Q), poisson_matrix(6, CLAIM_Q)
+    for z in (CLAIM_Q[1, -2, 1 // 2, 3] / 5, CLAIM_Q[2, 0, -1, 1] / 3)
+        B = ForwardDiff.jacobian(decoder(claim_autoencoder(CLAIM_Φ, CLAIM_Φ)), z)
+        @test B' * J₃ * B == J₂
+        B = ForwardDiff.jacobian(
+            decoder(claim_autoencoder(CLAIM_Φ, CLAIM_Φ_NOT_ORTHONORMAL)), z)
+        @test B' * J₃ * B != J₂
+    end
+end
+
+@testset "claim:sae:encoder-poisson-submersion" begin
+    J₂, J₃ = poisson_matrix(4, CLAIM_Q), poisson_matrix(6, CLAIM_Q)
+    for x in (CLAIM_Q[1, 2, -1, 0, 1, 3] / 4, CLAIM_Q[-1, 1, 2, 3, 0, 1] / 5)
+        E = ForwardDiff.jacobian(encoder(claim_autoencoder(CLAIM_Φ, CLAIM_Φ)), x)
+        @test E * J₃ * E' == J₂
+        E = ForwardDiff.jacobian(
+            encoder(claim_autoencoder(CLAIM_Φ_NOT_ORTHONORMAL, CLAIM_Φ)), x)
+        @test E * J₃ * E' != J₂
+    end
 end
