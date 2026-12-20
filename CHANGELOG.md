@@ -13,6 +13,39 @@ breaking release).
 > alongside the work. Where a release removed exported names the list is given; where it is a
 > reconstruction of intent, it says so.
 
+## [Unreleased]
+
+### Added
+
+- **Eighteen `claim:<id>` testsets test the claims of Formal's registry on the package's layers.**
+  Each testset asserts the claim's statement on the package's own output, and, where the claim
+  has a hypothesis that can fail, on an input that violates it, for which the statement fails.
+  A claim with no such hypothesis is checked on a second, distinct input. The testsets are:
+  - the gradient layers, in `test/layers/gradient_layer_tests.jl`:
+    `claim:sae:upper-gradient-layer-symplectic` and `claim:sae:lower-gradient-layer-symplectic`;
+  - the cotangent lift and the composition of symplectic immersions, in
+    `test/layers/inverse_layers.jl`: `claim:sae:cotangent-lift-symplectic`,
+    `claim:sae:cotangent-lift-left-inverse`, `claim:sae:cotangent-lift-inverse-poisson`,
+    `claim:sae:cotangent-lift-inverse-transpose` and `claim:sae:symplectic-immersion-comp`;
+  - the autoencoder, in `test/architectures/symplectic_autoencoder_tests.jl`:
+    `claim:sae:decoder-symplectic-immersion` and `claim:sae:encoder-poisson-submersion`;
+  - the reduced system of `build_v_reduced` and `build_f_reduced`, in
+    `test/reduced_system/reference_shift_and_vjp.jl`: `claim:sae:reduced-hamiltonian-field`,
+    `claim:sae:reduced-left-inverse` and `claim:sae:reduced-reproduces`;
+  - the Cayley transform `tensor_cayley`, in `test/kernels/cayley.jl`:
+    `claim:vpt:cayley-orthogonal`;
+  - the volume-preserving attention, in `test/layers/volume_preserving_attention.jl`:
+    `claim:vpt:layer` and `claim:vpt:invariant`;
+  - the symplectic attention, in `test/layers/symplectic_attention.jl`:
+    `claim:stn:gradient-global`, `claim:stn:gradient-rowwise` and `claim:stn:shears`.
+
+  The testsets of the gradient layers, the cotangent lift, the autoencoder and the reduced system
+  run in `Rational{BigInt}` and compare with `==`. `tensor_cayley` and
+  `VolumePreservingAttention` take an `isbits` element type, so their testsets run in
+  `Rational{Int64}`, whose arithmetic raises an `OverflowError` rather than round. The softmax of
+  the symplectic attention takes `exp`, so its testsets run in `BigFloat`, within `8 * eps(T)` and
+  `4096 * eps(T)`. No source file changes.
+
 ## [0.10.2] — 2026-12-19
 
 ### Changed
