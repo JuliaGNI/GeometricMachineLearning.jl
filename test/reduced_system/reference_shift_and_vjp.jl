@@ -11,6 +11,7 @@ using Test
 using Random: Random
 
 include("../helpers/eltypes.jl")
+include("../helpers/poisson.jl")
 
 Random.seed!(42)
 
@@ -572,4 +573,80 @@ end
     build_v_reduced(v_field!, f_field!, decoder(nn); pullback_mode = mode)(
         v_unshifted, zero(T), q̃_0, p̃_0, nothing)
     @test norm(v_shifted - v_unshifted) > 1e-3 * norm(v_shifted)
+end
+
+# The claims of Formal's registry on the reduced system, in exact arithmetic. The decoder is the
+# decoder `GradientLayerQ(4)`, `PSDLayer(4, 6)` of a `SymplecticAutoencoder(6, 4)` with a
+# polynomial activation and parameters in `Rational{BigInt}`; with the PSD weight `Φ` it is a
+# symplectic immersion, with `[1 1; 0 1; 0 0]` it is not. The reduced field is the package's
+# `build_v_reduced` and `build_f_reduced`, `B(z)⁺ (v, f)` for the full field `(v, f) = J₃∇H`.
+const CLAIM_Q = Rational{BigInt}
+const CLAIM_Φ = CLAIM_Q[3//5 0; 4//5 0; 0 1]
+const CLAIM_Φ_NOT_ORTHONORMAL = CLAIM_Q[1 1; 0 1; 0 0]
+const CLAIM_Z = CLAIM_Q[1, -2, 1 // 2, 3] / 5
+
+function claim_decoder(Φ)
+    arch = SymplecticAutoencoder(6, 4; n_encoder_layers = 1, n_encoder_blocks = 1,
+        n_decoder_layers = 1, n_decoder_blocks = 1, sympnet_upscale = 1,
+        activation = x -> x^3 / 3)
+    nn = NeuralNetwork(arch, Float64)
+    ps = (
+        L1 = (weight = CLAIM_Q[1 2 0; 0 1 -1; 1 0 1], bias = CLAIM_Q[1, 0, -1] / 2,
+            scale = CLAIM_Q[1, -1, 2] / 3),
+        L2 = (weight = CLAIM_Φ,),
+        L3 = (weight = CLAIM_Q[1 2; -1 1],
+            bias = CLAIM_Q[1, -1] / 2, scale = CLAIM_Q[2, 1] / 3),
+        L4 = (weight = Φ,))
+    decoder(NeuralNetwork(arch, nn.model, GeometricMachineLearning.NetworkParameters(ps),
+        nn.backend))
+end
+
+# The package's reduced field at `z` for the full field `(v, f) = field(q, p)`.
+function claim_reduced_field(dec, field, z)
+    v_full(v, t, q, p, params) = (v .= field(q, p)[1:3])
+    f_full(f, t, q, p, params) = (f .= field(q, p)[4:6])
+    v, f = zeros(CLAIM_Q, 2), zeros(CLAIM_Q, 2)
+    build_v_reduced(v_full, f_full, dec)(v, 0, z[1:2], z[3:4], nothing)
+    build_f_reduced(v_full, f_full, dec)(f, 0, z[1:2], z[3:4], nothing)
+    vcat(v, f)
+end
+
+# No hypothesis but differentiability: the field is `J₂∇(H ∘ dec)` for every decoder, so the
+# testset checks the decoder that is no symplectic immersion too.
+@testset "claim:sae:reduced-hamiltonian-field" begin
+    M = CLAIM_Q[2 1 0 0 0 0; 1 2 1 0 0 0; 0 1 2 1 0 0; 0 0 1 2 1 0; 0 0 0 1 2 1;
+                0 0 0 0 1 2]
+    H(x) = x' * M * x / 2
+    J₂, J₃ = poisson_matrix(4, CLAIM_Q), poisson_matrix(6, CLAIM_Q)
+    for Φ in (CLAIM_Φ, CLAIM_Φ_NOT_ORTHONORMAL)
+        dec = claim_decoder(Φ)
+        field = claim_reduced_field(dec, (q, p) -> J₃ * (M * vcat(q, p)), CLAIM_Z)
+        @test field == J₂ * ForwardDiff.gradient(z -> H(dec(z)), CLAIM_Z)
+        @test field != zeros(CLAIM_Q, 4)
+    end
+end
+
+# `B⁺B = I`: the reduced field of the constant full field `B(z) w` is `w` for each unit vector
+# `w`, where the decoder is a symplectic immersion.
+@testset "claim:sae:reduced-left-inverse" begin
+    for (Φ, holds) in ((CLAIM_Φ, true), (CLAIM_Φ_NOT_ORTHONORMAL, false))
+        dec = claim_decoder(Φ)
+        B = ForwardDiff.jacobian(dec, CLAIM_Z)
+        B⁺B = reduce(hcat,
+            [claim_reduced_field(dec, (q, p) -> B[:, i], CLAIM_Z) for i in 1:4])
+        @test (B⁺B == Matrix{CLAIM_Q}(I, 4, 4)) == holds
+    end
+end
+
+# `J₃∇H(dec(z)) = B(z) w` gives `J₂∇(H ∘ dec)(z) = w` for a symplectic immersion `dec`: the linear
+# `H(x) = cᵀx` with `c = J₃ᵀ B(z) w`.
+@testset "claim:sae:reduced-reproduces" begin
+    J₂, J₃ = poisson_matrix(4, CLAIM_Q), poisson_matrix(6, CLAIM_Q)
+    w = CLAIM_Q[1, -1, 2, 1 // 2]
+    for (Φ, holds) in ((CLAIM_Φ, true), (CLAIM_Φ_NOT_ORTHONORMAL, false))
+        dec = claim_decoder(Φ)
+        c = J₃' * ForwardDiff.jacobian(dec, CLAIM_Z) * w
+        @test (J₂ * ForwardDiff.gradient(z -> c' * dec(z), CLAIM_Z) == w) == holds
+        @test (claim_reduced_field(dec, (q, p) -> J₃ * c, CLAIM_Z) == w) == holds
+    end
 end
