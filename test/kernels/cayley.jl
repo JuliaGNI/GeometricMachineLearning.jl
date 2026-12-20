@@ -202,4 +202,25 @@ end
     end
 end
 
+# The claim of Formal's registry on the Cayley transform, in exact arithmetic: the transform of a
+# skew-symmetric matrix is orthogonal. `tensor_cayley` returns `(I + C)⁻¹(I - C)`, Formal's
+# `cayley (-C)`, and `-C` is skew where `C` is. The kernels of the CPU backend take an `isbits`
+# element type, so the testset runs in `Rational{Int64}`, whose arithmetic raises an
+# `OverflowError` rather than round. The failing case is Formal's `diag(2, 0)`, which is not skew.
+const CLAIM_Q = Rational{Int64}
+const CLAIM_SKEW = cat(CLAIM_Q[0 1//2 2; -1//2 0 -1//3; -2 1//3 0],
+    CLAIM_Q[0 -3 1; 3 0 2//5; -1 -2//5 0]; dims = 3)
+const CLAIM_NOT_SKEW = reshape(CLAIM_Q[2 0; 0 0], 2, 2, 1)
+
+@testset "claim:vpt:cayley-orthogonal" begin
+    Λ = tensor_cayley(CLAIM_SKEW)
+    for k in 1:2
+        @test Λ[:, :, k]' * Λ[:, :, k] == Matrix{CLAIM_Q}(I, 3, 3)
+        @test Λ[:, :, k] * Λ[:, :, k]' == Matrix{CLAIM_Q}(I, 3, 3)
+        @test Λ[:, :, k] != Matrix{CLAIM_Q}(I, 3, 3)
+    end
+    Λ = tensor_cayley(CLAIM_NOT_SKEW)[:, :, 1]
+    @test Λ' * Λ != Matrix{CLAIM_Q}(I, 2, 2)
+end
+
 BLAS.set_num_threads(BLAS_THREADS)
