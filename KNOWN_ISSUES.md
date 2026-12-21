@@ -19,24 +19,27 @@ What is known to be wrong in GeometricMachineLearning and is not fixed.
   PDFs, so no build of this tree compiles them a second time. Rewriting the history would remove
   the blobs.
 
-### C16 · One of `ExplicitImports`' seven checks is switched off in `test/quality/aqua.jl`, and three run with a list of names.
+### C16 · One of `ExplicitImports`' seven checks is switched off in `test/quality/explicit_imports.jl`, and four run with a list of names.
 
-- **location:** `test/quality/aqua.jl`
+- **location:** `test/quality/explicit_imports.jl`
 - **kind:** upstream
 - **found:** 2026-09-18
 - **evidence:**
-  `no_implicit_imports` is off: **33** names arrive through the ten bare `using` statements in the
-  module header. Ten modules export them — the ten packages those statements name — and eleven own
-  them: `ZygoteRules` owns one of the 33, which `Zygote` re-exports. Naming them all is a rewrite of
-  the module header with a judgement per name.
+  `no_implicit_imports` is off on `GeometricMachineLearning`: **33** names arrive through the ten
+  bare `using` statements in the module header. Ten modules export them — the ten packages those
+  statements name — and eleven own them: `ZygoteRules` owns one of the 33, which `Zygote`
+  re-exports. Naming them all is a rewrite of the module header with a judgement per name.
   `all_explicit_imports_are_public` and `all_qualified_accesses_are_public` run with a list of the
   names this package reaches in other packages that those packages do not declare `public`: **7**
-  explicit imports and **7** qualified accesses, none of them in `GeometricOptimizers`.
-  `Architecture`, `AbstractExplicitLayer`, `_compute_loss`, `dim` and the rest are used
-  deliberately, and the resolution is upstream declaring them `public`.
+  explicit imports and **8** qualified accesses on the main package, none of them in
+  `GeometricOptimizers`, plus **1** explicit import and **1** qualified access in
+  `GeometricMachineLearningHDF5Ext`. `Architecture`, `AbstractExplicitLayer`, `_compute_loss`, `dim`
+  and the rest are used deliberately, and the resolution is upstream declaring them `public`.
   `no_stale_explicit_imports` runs with `update!` on its ignore list: the import has no use in
   `src/`, and it keeps `GeometricMachineLearning.update!` the binding of the `GeometricOptimizers`
-  verb. Each check's reason is written beside it in the test file.
+  verb. `all_qualified_accesses_via_owners` runs with `zeros` on its ignore list for
+  `KernelAbstractions.zeros` (owned by `KernelInterface`). Each check's reason is written beside it
+  in the test file.
 
 ### C21 · "An untrained autoencoder projects worse than PSD" is not a property, and the suite asserts it on one draw.
 

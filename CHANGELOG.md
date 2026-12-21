@@ -50,10 +50,10 @@ breaking release).
 
 - **Standardised ExplicitImports quality tests in `test/quality/explicit_imports.jl`.** Moved
   the ExplicitImports checks out of `test/quality/aqua.jl` into their own `quality`-group test
-  file, running all checks (including `all_explicit_imports_are_public` and
-  `all_qualified_accesses_are_public` with owner-annotated ignore lists) through
-  `test_explicit_imports`, and added direct `test_explicit_imports` checks for the
-  `GeometricMachineLearningHDF5Ext` extension.
+  file, running all enabled checks (including `all_explicit_imports_are_public` and
+  `all_qualified_accesses_are_public` with owner-annotated ignore lists, with
+  `no_implicit_imports = false` on the main package) through `test_explicit_imports`, and added
+  direct `test_explicit_imports` checks for the `GeometricMachineLearningHDF5Ext` extension.
 
 ## [0.10.2] — 2026-12-19
 
