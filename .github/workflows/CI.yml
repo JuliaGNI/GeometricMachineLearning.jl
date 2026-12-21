@@ -29,7 +29,15 @@
 # run by hand and any other event it runs `min` and `1`. The `groups` job writes the matrix rows
 # of both jobs from the event, each with its `version`, `os`, `arch`, `group` and test arguments
 # `args`, and both jobs read them as the `include` of their matrix. The two jobs share one name,
-# so their checks keep the names of a matrix over all three systems.
+# so their checks keep the names of a matrix over all three systems. When `min` resolves to the
+# same Julia release as `1`, `test` and `test-other` skip the cache, build and test steps and exit
+# cleanly with a notice, keeping the required check names without running the suite twice.
+#
+# `test` and `test-other` share one depot cache per platform, architecture, Julia alias and
+# coverage mode (`include-matrix: false`), because `Pkg.test` precompiles the full test environment
+# before running any group. `test`, `test-other` and `prerelease` set `PTR_NUM_JOBS` to the
+# runner's core count and `OPENBLAS_NUM_THREADS: 1` so `ParallelTestRunner` uses every core without
+# BLAS oversubscription while `JULIA_NUM_THREADS: 2` stays set for threading tests.
 #
 # `prerelease` runs `pre` and `nightly` on Ubuntu on every event, and is advisory
 # (`continue-on-error`): a failure in an unreleased Julia is information, not a broken build. No job
@@ -180,6 +188,10 @@ jobs:
             # Two threads, everywhere: a runner has more than one core, and a suite with a threading
             # test is otherwise silently single-threaded.
             JULIA_NUM_THREADS: 2
+            # One ParallelTestRunner worker per core, and one OpenBLAS thread per worker so workers
+            # do not oversubscribe the runner while JULIA_NUM_THREADS stays at 2.
+            PTR_NUM_JOBS: 4
+            OPENBLAS_NUM_THREADS: 1
         strategy:
             fail-fast: false
             matrix:
@@ -189,18 +201,42 @@ jobs:
             - uses: actions/checkout@v7
               with:
                   persist-credentials: false
-            - uses: julia-actions/setup-julia@v3
+            - id: latest
+              if: matrix.version == 'min'
+              uses: julia-actions/setup-julia@v3
+              with:
+                  version: "1"
+                  arch: ${{ matrix.arch }}
+            - id: julia
+              uses: julia-actions/setup-julia@v3
               with:
                   version: ${{ matrix.version }}
                   arch: ${{ matrix.arch }}
+            - name: Skip duplicate min run
+              if: matrix.version == 'min' && steps.julia.outputs.julia-version != '' && steps.julia.outputs.julia-version == steps.latest.outputs.julia-version
+              shell: bash
+              env:
+                  MIN_VERSION: ${{ steps.julia.outputs.julia-version }}
+                  LATEST_VERSION: ${{ steps.latest.outputs.julia-version }}
+              run: |
+                  echo "::notice::Skipping duplicate min run: min ($MIN_VERSION) matches Julia 1 ($LATEST_VERSION)."
             - uses: julia-actions/cache@v3
+              if: matrix.version != 'min' || steps.julia.outputs.julia-version == '' || steps.julia.outputs.julia-version != steps.latest.outputs.julia-version
               with:
+                  # Share one cache across test groups and events of the same platform, architecture,
+                  # Julia alias and coverage mode: Pkg.test precompiles the full test environment
+                  # before running any group, so per-group caches duplicate the depot and hit the
+                  # 10 GB repository cap.
+                  cache-name: julia-cache;workflow=CI;arch=${{ matrix.arch }};version=${{ matrix.version }};cov=${{ env.COVERAGE }}
+                  include-matrix: false
                   # Save only from a job that succeeds. A cancelled or failed job saves a partial
                   # cache, the next run of the branch restores it, and that job then precompiles
                   # some 300 packages again.
                   save-always: false
             - uses: julia-actions/julia-buildpkg@v1
+              if: matrix.version != 'min' || steps.julia.outputs.julia-version == '' || steps.julia.outputs.julia-version != steps.latest.outputs.julia-version
             - uses: julia-actions/julia-runtest@v1
+              if: matrix.version != 'min' || steps.julia.outputs.julia-version == '' || steps.julia.outputs.julia-version != steps.latest.outputs.julia-version
               with:
                   # `auto`, not the action's default `yes`. A bounds check defeats `@inbounds`, so
                   # the local `MMatrix` and `MVector` of a static kernel escape to the heap, and a
@@ -233,6 +269,9 @@ jobs:
             contents: read
         env:
             JULIA_NUM_THREADS: 2
+            # macOS-latest has 3 cores and windows-latest has 4.
+            PTR_NUM_JOBS: ${{ matrix.os == 'macOS-latest' && '3' || '4' }}
+            OPENBLAS_NUM_THREADS: 1
         strategy:
             fail-fast: false
             matrix:
@@ -245,16 +284,37 @@ jobs:
             - uses: actions/checkout@v7
               with:
                   persist-credentials: false
-            - uses: julia-actions/setup-julia@v3
+            - id: latest
+              if: matrix.version == 'min'
+              uses: julia-actions/setup-julia@v3
+              with:
+                  version: "1"
+                  arch: ${{ matrix.arch }}
+            - id: julia
+              uses: julia-actions/setup-julia@v3
               with:
                   version: ${{ matrix.version }}
                   arch: ${{ matrix.arch }}
+            - name: Skip duplicate min run
+              if: matrix.version == 'min' && steps.julia.outputs.julia-version != '' && steps.julia.outputs.julia-version == steps.latest.outputs.julia-version
+              shell: bash
+              env:
+                  MIN_VERSION: ${{ steps.julia.outputs.julia-version }}
+                  LATEST_VERSION: ${{ steps.latest.outputs.julia-version }}
+              run: |
+                  echo "::notice::Skipping duplicate min run: min ($MIN_VERSION) matches Julia 1 ($LATEST_VERSION)."
             - uses: julia-actions/cache@v3
+              if: matrix.version != 'min' || steps.julia.outputs.julia-version == '' || steps.julia.outputs.julia-version != steps.latest.outputs.julia-version
               with:
-                  # As in `test`: save only from a job that succeeds.
+                  # As in `test`: share one cache per platform, architecture and Julia alias, and
+                  # save only from a job that succeeds.
+                  cache-name: julia-cache;workflow=CI;arch=${{ matrix.arch }};version=${{ matrix.version }};cov=false
+                  include-matrix: false
                   save-always: false
             - uses: julia-actions/julia-buildpkg@v1
+              if: matrix.version != 'min' || steps.julia.outputs.julia-version == '' || steps.julia.outputs.julia-version != steps.latest.outputs.julia-version
             - uses: julia-actions/julia-runtest@v1
+              if: matrix.version != 'min' || steps.julia.outputs.julia-version == '' || steps.julia.outputs.julia-version != steps.latest.outputs.julia-version
               with:
                   # The same `auto` as in `test`, and for the same reason.
                   check_bounds: auto
@@ -276,6 +336,8 @@ jobs:
             contents: read
         env:
             JULIA_NUM_THREADS: 2
+            PTR_NUM_JOBS: 4
+            OPENBLAS_NUM_THREADS: 1
         strategy:
             fail-fast: false
             matrix:
@@ -349,34 +411,193 @@ jobs:
                     echo "no docs/Project.toml in this repository - nothing to doctest"
                     exit 0
                   fi
-                  julia --project=docs -e '
-                    using TOML
-                    using Documenter: DocMeta, doctest
-                    name = Symbol(TOML.parsefile("Project.toml")["name"])
-                    # `@eval using` at top level, never inside a function: a module loaded inside
-                    # a compiled function is invisible to the world age of that function. The
-                    # binding has to land in Main as well, because doctest() evaluates the
-                    # `CurrentModule = X` of every manual page there.
-                    @eval using $name
-                    m = getfield(Main, name)
-                    # A package whose doctests need more than its own exports in scope declares
-                    # that in docs/doctestsetup.jl, which its docs/make.jl includes too - one
-                    # definition, two callers: another package and two unexported names, say, or
-                    # a submodule set up separately.
-                    setup = joinpath("docs", "doctestsetup.jl")
-                    if isfile(setup)
-                        include(abspath(setup))
-                    else
-                        DocMeta.setdocmeta!(m, :DocTestSetup, :(using $name); recursive = true)
-                    end
-                    doctest(m)'
+                  julia --project=docs - <<'JULIA'
+                  using Markdown
+                  using REPL
+                  using TOML
+                  using Documenter: DocMeta, doctest
+
+                  name = Symbol(TOML.parsefile("Project.toml")["name"])
+                  # `@eval using` at top level, never inside a function: a module loaded inside
+                  # a compiled function is invisible to the world age of that function. The
+                  # binding has to land in Main as well, because doctest() evaluates the
+                  # `CurrentModule = X` of every manual page there.
+                  @eval using $name
+                  m = getfield(Main, name)
+                  # A package whose doctests need more than its own exports in scope declares
+                  # that in docs/doctestsetup.jl, which its docs/make.jl includes too - one
+                  # definition, two callers: another package and two unexported names, say, or
+                  # a submodule set up separately.
+                  setup = joinpath("docs", "doctestsetup.jl")
+                  if isfile(setup)
+                      include(abspath(setup))
+                  else
+                      DocMeta.setdocmeta!(m, :DocTestSetup, :(using $name); recursive = true)
+                  end
+                  doctest(m)
+
+                  # Documenter.doctest reports `Pass 1 | Total 1` whether fifty blocks ran or
+                  # zero. Compare the jldoctest blocks reached by Documenter's own module walk
+                  # against the jldoctest fences written in src/ per file, so an un-included
+                  # file or a docstring detached by a comment fails the job.
+                  function _submodules(root::Module, seen = Set{Module}())
+                      push!(seen, root)
+                      for sym in names(root; all = true)
+                          if Base.isidentifier(sym) && isdefined(root, sym) && !Base.isdeprecated(root, sym)
+                              obj = getfield(root, sym)
+                              if obj isa Module && !(obj in seen) && parentmodule(obj) == root
+                                  _submodules(obj, seen)
+                              end
+                          end
+                      end
+                      return seen
+                  end
+
+                  function _blocklang(info::AbstractString)
+                      i = findfirst(c -> isspace(c) || c == ';', info)
+                      return i === nothing ? String(info) : info[1:prevind(info, i)]
+                  end
+
+                  function _count_md(x)
+                      if x isa Markdown.Code
+                          return _blocklang(x.language) == "jldoctest" ? 1 : 0
+                      elseif x isa Markdown.MD || x isa Markdown.Admonition || x isa Markdown.BlockQuote || x isa Markdown.Paragraph
+                          return sum(_count_md, x.content; init = 0)
+                      elseif x isa Markdown.List
+                          return sum(item -> sum(_count_md, item; init = 0), x.items; init = 0)
+                      elseif x isa Markdown.Footnote
+                          return x.text isa AbstractVector ? sum(_count_md, x.text; init = 0) : _count_md(x.text)
+                      elseif x isa AbstractVector
+                          return sum(_count_md, x; init = 0)
+                      end
+                      return 0
+                  end
+
+                  function _count_fences(path::AbstractString; julia::Bool = true)
+                      n = 0
+                      fence_char = '\0'
+                      fence_len = 0
+                      for line in eachline(path)
+                          inner = replace(line, r"^(?:[ \t]*>)*" => "")
+                          if fence_len == 0
+                              fm = match(r"^[ \t]*(`{3,}|~{3,})(.*)$", inner)
+                              if fm !== nothing
+                                  ch = fm.captures[1][1]
+                                  info = strip(fm.captures[2])
+                                  if ch == '~' || !occursin('`', info)
+                                      fence_char = ch
+                                      fence_len = length(fm.captures[1])
+                                      _blocklang(info) == "jldoctest" && (n += 1)
+                                  end
+                              end
+                          else
+                              s = strip(inner)
+                              if julia && s == "\"\"\""
+                                  fence_len = 0
+                                  continue
+                              end
+                              if julia && endswith(s, "\"\"\"")
+                                  s = strip(chop(s; tail = 3))
+                              end
+                              if length(s) >= fence_len && all(==(fence_char), s)
+                                  fence_len = 0
+                              end
+                          end
+                      end
+                      return n
+                  end
+
+                  function _check_doctest_reach(m::Module)
+                      src_root = realpath(dirname(pathof(m)))
+                      src_prefix = src_root * Base.Filesystem.path_separator
+                      written = Dict{String, Int}()
+                      for (root, _, files) in walkdir(src_root)
+                          for f in files
+                              endswith(f, ".jl") || continue
+                              p = joinpath(root, f)
+                              n = _count_fences(p; julia = true)
+                              n > 0 && (written[replace(relpath(p, src_root), '\\' => '/')] = n)
+                          end
+                      end
+
+                      reached = Dict{String, Int}()
+                      seen_docs = Set{Tuple{String, Union{Int, UInt}}}()
+                      for mod in _submodules(m)
+                          meta = Base.Docs.meta(mod; autoinit = false)
+                          meta === nothing && continue
+                          for (_, val) in meta
+                              val isa Base.Docs.MultiDoc || continue
+                              for sig in val.order
+                                  docstr = val.docs[sig]
+                                  p = get(docstr.data, :path, nothing)
+                                  p isa AbstractString && isfile(p) || continue
+                                  rp = realpath(p)
+                                  startswith(rp, src_prefix) || continue
+                                  ln = get(docstr.data, :linenumber, nothing)
+                                  key = (rp, ln isa Integer ? Int(ln) : objectid(docstr))
+                                  key in seen_docs && continue
+                                  push!(seen_docs, key)
+                                  n = _count_md(Base.Docs.parsedoc(docstr))
+                                  if n > 0
+                                      rel = replace(relpath(rp, src_root), '\\' => '/')
+                                      reached[rel] = get(reached, rel, 0) + n
+                                  end
+                              end
+                          end
+                      end
+
+                      docs_src = normpath(joinpath(src_root, "..", "docs", "src"))
+                      manual = 0
+                      if isdir(docs_src)
+                          for (root, _, files) in walkdir(docs_src; follow_symlinks = true)
+                              for f in files
+                                  endswith(f, ".md") || continue
+                                  manual += _count_fences(joinpath(root, f); julia = false)
+                              end
+                          end
+                      end
+
+                      total_reached = sum(values(reached); init = 0)
+                      total_written = sum(values(written); init = 0)
+                      println(
+                          "Doctest coverage: ",
+                          total_reached,
+                          "/",
+                          total_written,
+                          " block(s) in src/, ",
+                          manual,
+                          " in docs/src/.",
+                      )
+
+                      mismatches = String[]
+                      for rel in sort!(collect(union(keys(written), keys(reached))))
+                          r = get(reached, rel, 0)
+                          w = get(written, rel, 0)
+                          r == w || push!(
+                              mismatches,
+                              "  src/" * rel * ": reached " * string(r) * ", written " * string(w),
+                          )
+                      end
+                      if !isempty(mismatches)
+                          error("Unreached or mismatched jldoctest blocks:\n" * join(mismatches, "\n"))
+                      end
+                      return (reached = total_reached, written = total_written, manual = manual)
+                  end
+
+                  _check_doctest_reach(m)
+                  JULIA
 
     static:
         # The stages of .githooks/check.jl on the diff of a pull request, which block here: a
-        # change of src/, ext/ or Project.toml outside [compat] needs a CHANGELOG entry, and no
-        # added line of a comment, a docstring or a docs page dates its text. The pre-commit hook
-        # runs the same file on the staged diff, where its stages only warn. A pull request only:
-        # a push to `main` has no base to compare with.
+        # change of src/, ext/ or Project.toml outside [compat] needs a CHANGELOG entry, no added
+        # line of a comment, a docstring or a docs page dates its text, and each .jl file that the
+        # pull request adds or changes is formatted to the .JuliaFormatter.toml of the repository.
+        # The pre-commit hook runs the same file on the staged diff, where its stages only warn, and
+        # checks the formatting in a stage of its own. A pull request only: a push to `main` has no
+        # base to compare with.
+        #
+        # JuliaFormatter goes into the default environment, in the range of the harness's own
+        # [compat] entry, so CI and the pre-commit hook format alike.
         #
         # The whole history is fetched, because the merge base of the two commits decides what the
         # pull request changes. The commits come through the environment, never into the script.
@@ -394,6 +615,8 @@ jobs:
             - uses: julia-actions/setup-julia@v3
               with:
                   version: "1"
+            - name: Install JuliaFormatter
+              run: julia --startup-file=no -e 'using Pkg; Pkg.add(name = "JuliaFormatter", version = "2.14 - 2")'
             - name: Static checks
               env:
                   BASE: ${{ github.event.pull_request.base.sha }}

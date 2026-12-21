@@ -154,6 +154,8 @@ jobs:
             contents: read
         env:
             JULIA_NUM_THREADS: 2
+            PTR_NUM_JOBS: 4
+            OPENBLAS_NUM_THREADS: 1
         strategy:
             fail-fast: false
             matrix:
@@ -166,6 +168,11 @@ jobs:
               with:
                   version: min
             - uses: julia-actions/cache@v3
+              with:
+                  # Share one cache across test groups and save only from a job that succeeds.
+                  cache-name: julia-cache;workflow=Downgrade;version=min
+                  include-matrix: false
+                  save-always: false
             - uses: julia-actions/julia-downgrade-compat@v2
               with:
                   mode: forcedeps
