@@ -13,7 +13,7 @@ breaking release).
 > alongside the work. Where a release removed exported names the list is given; where it is a
 > reconstruction of intent, it says so.
 
-## [Unreleased]
+## [0.10.3] — 2026-12-21
 
 ### Added
 
