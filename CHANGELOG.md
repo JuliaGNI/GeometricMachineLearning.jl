@@ -39,8 +39,8 @@ breaking release).
   - the symplectic attention, in `test/layers/symplectic_attention.jl`:
     `claim:stn:gradient-global`, `claim:stn:gradient-rowwise` and `claim:stn:shears`.
 
-  The testsets of the gradient layers, the cotangent lift, the autoencoder and the reduced system
-  run in `Rational{BigInt}` and compare with `==`. `tensor_cayley` and
+  The testsets of the gradient layers, the cotangent lift and the composition, the autoencoder and
+  the reduced system run in `Rational{BigInt}` and compare with `==`. `tensor_cayley` and
   `VolumePreservingAttention` take an `isbits` element type, so their testsets run in
   `Rational{Int64}`, whose arithmetic raises an `OverflowError` rather than round. The softmax of
   the symplectic attention takes `exp`, so its testsets run in `BigFloat`, within `8 * eps(T)` and
