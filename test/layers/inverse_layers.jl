@@ -210,3 +210,80 @@ end
     @test_throws ErrorException("Dimension mismatch.") tpsd(
         (q = randn(4, 3), p = randn(5, 3)), ps_psd)
 end
+
+# The claims of Formal's registry on the cotangent lift, in exact arithmetic. `A = diag(Φ, Φ)` is
+# the matrix of `PSDLayer(4, 6)` and `A⁺` the matrix of `TransposePSDLayer(6, 4)`, each read off
+# the layer applied to the identity. `Φ` has the orthonormal columns `(3/5, 4/5, 0)` and
+# `(0, 0, 1)`; `[1 1; 0 1; 0 0]` violates the claims' hypothesis `ΦᵀΦ = I`.
+const CLAIM_Q = Rational{BigInt}
+const CLAIM_Φ = CLAIM_Q[3//5 0; 4//5 0; 0 1]
+const CLAIM_Φ_NOT_ORTHONORMAL = CLAIM_Q[1 1; 0 1; 0 0]
+const CLAIM_J₂ = poisson_matrix(4, CLAIM_Q)
+const CLAIM_J₃ = poisson_matrix(6, CLAIM_Q)
+
+claim_identity(n) = Matrix{CLAIM_Q}(I, n, n)
+claim_lift(Φ) = PSDLayer(4, 6)(claim_identity(4), (weight = Φ,))
+claim_inverse(Φ) = TransposePSDLayer(6, 4)(claim_identity(6), (weight = Φ,))
+
+@testset "claim:sae:cotangent-lift-symplectic" begin
+    A = claim_lift(CLAIM_Φ)
+    @test A' * CLAIM_J₃ * A == CLAIM_J₂
+    B = claim_lift(CLAIM_Φ_NOT_ORTHONORMAL)
+    @test B' * CLAIM_J₃ * B != CLAIM_J₂
+end
+
+@testset "claim:sae:cotangent-lift-left-inverse" begin
+    for (Φ, holds) in ((CLAIM_Φ, true), (CLAIM_Φ_NOT_ORTHONORMAL, false))
+        A⁺A = TransposePSDLayer(6, 4)(claim_lift(Φ), (weight = Φ,))
+        @test (A⁺A == claim_identity(4)) == holds
+    end
+end
+
+@testset "claim:sae:cotangent-lift-inverse-poisson" begin
+    A⁺ = claim_inverse(CLAIM_Φ)
+    @test A⁺ * CLAIM_J₃ * A⁺' == CLAIM_J₂
+    B⁺ = claim_inverse(CLAIM_Φ_NOT_ORTHONORMAL)
+    @test B⁺ * CLAIM_J₃ * B⁺' != CLAIM_J₂
+end
+
+# No hypothesis: `A⁺ = Aᵀ = J₂ᵀAᵀJ₃` for every `Φ`, so the testset checks both.
+@testset "claim:sae:cotangent-lift-inverse-transpose" begin
+    for Φ in (CLAIM_Φ, CLAIM_Φ_NOT_ORTHONORMAL)
+        A = claim_lift(Φ)
+        @test claim_inverse(Φ) == A'
+        @test claim_inverse(Φ) == CLAIM_J₂' * A' * CLAIM_J₃
+    end
+end
+
+# The composition `g ∘ f` of two symplectic immersions is one: `f = PSDLayer(4, 6)` and
+# `g = GradientLayerP(6, 6, σ)`. Each hypothesis fails alone as in Formal's two counterexamples:
+# the round trip `PSDLayer(4, 6) ∘ TransposePSDLayer(6, 4)`, whose inner map is no immersion, and
+# the upscaling chain `E⁺ ∘ G ∘ E` of `E = PSDLayer(2, 4)`, the SympNet
+# `G = GradientLayerP(4, 4, σ) ∘ GradientLayerQ(4, 4, σ)` and `E⁺ = TransposePSDLayer(4, 2)`, whose
+# outer map is none. With one gradient layer for `G` the chain is a shear, which is symplectic.
+@testset "claim:sae:symplectic-immersion-comp" begin
+    σ(x) = x^3 / 3
+    G6 = (weight = CLAIM_Q[1 2 0; 0 1 -1; 1 0 1], bias = CLAIM_Q[1, 0, -1] / 2,
+        scale = CLAIM_Q[1, -1, 2] / 3)
+    G4 = (weight = CLAIM_Q[2 1; -1 3], bias = CLAIM_Q[1, -2] / 3, scale = CLAIM_Q[1, 2])
+    φ = reshape(CLAIM_Q[3 // 5, 4 // 5], 2, 1)
+
+    c = Chain(PSDLayer(4, 6), GradientLayerP(6, 6, σ))
+    D = ForwardDiff.jacobian(x -> c(x, (L1 = (weight = CLAIM_Φ,), L2 = G6)),
+        CLAIM_Q[1, -2, 1, 3] / 4)
+    @test D' * CLAIM_J₃ * D == CLAIM_J₂
+
+    round_trip = Chain(TransposePSDLayer(6, 4), PSDLayer(4, 6))
+    D = ForwardDiff.jacobian(
+        x -> round_trip(x, (L1 = (weight = CLAIM_Φ,), L2 = (weight = CLAIM_Φ,))),
+        CLAIM_Q[1, -2, 1, 3, 0, 2] / 4)
+    @test D' * CLAIM_J₃ * D != CLAIM_J₃
+
+    upscaling = Chain(PSDLayer(2, 4), GradientLayerQ(4, 4, σ), GradientLayerP(4, 4, σ),
+        TransposePSDLayer(4, 2))
+    D = ForwardDiff.jacobian(
+        x -> upscaling(x, (L1 = (weight = φ,), L2 = G4, L3 = G4, L4 = (weight = φ,))),
+        CLAIM_Q[1, 2] / 3)
+    J₁ = poisson_matrix(2, CLAIM_Q)
+    @test D' * J₁ * D != J₁
+end

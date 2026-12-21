@@ -144,3 +144,35 @@ end
     # `1e-8` in `Float64`, as `test/integration/product_gradients.jl` measures the products.
     @test isapprox(analytic, fd; rtol = 1e-8)
 end
+
+# The claims of Formal's registry on the layer, in exact arithmetic: `VolumePreservingAttention`
+# with `skew_sym = true` maps `Z` to `Z (I - Y)(I + Y)⁻¹`, `Y = ZᵀAZ`, and for skew-symmetric `A`
+# leaves the score `ZᵀAZ` unchanged. Its kernels take an `isbits` element type, so the testsets run
+# in `Rational{Int64}`, whose arithmetic raises an `OverflowError` rather than round. The weight
+# `[1 2 0; 0 1 -1; 1 0 1]` is not skew.
+const CLAIM_Q = Rational{Int64}
+const CLAIM_SKEW = SkewSymMatrix(CLAIM_Q[1, -2, 1 // 2], 3)
+const CLAIM_NOT_SKEW = CLAIM_Q[1 2 0; 0 1 -1; 1 0 1]
+const CLAIM_ZS = (
+    CLAIM_Q[1 2 0 -1; -1 1 3 0; 0 1//2 1 2] / 2, CLAIM_Q[2 -1 1 0; 1 0 -2 1; 1 1 0 1] / 3)
+
+# `vpAttention_eq` has no hypothesis on `A`: the testset checks a weight that is not skew too.
+@testset "claim:vpt:layer" begin
+    layer = VolumePreservingAttention(3, 4; skew_sym = true)
+    for A in (CLAIM_SKEW, CLAIM_NOT_SKEW), Z in CLAIM_ZS
+
+        Y = Z' * Matrix(A) * Z
+        @test layer(Z, (A = A,)) == Z * (I - Y) * inv(I + Y)
+        @test layer(Z, (A = A,)) != Z
+    end
+end
+
+@testset "claim:vpt:invariant" begin
+    layer = VolumePreservingAttention(3, 4; skew_sym = true)
+    for Z in CLAIM_ZS
+        W = layer(Z, (A = CLAIM_SKEW,))
+        @test W' * Matrix(CLAIM_SKEW) * W == Z' * Matrix(CLAIM_SKEW) * Z
+        W = layer(Z, (A = CLAIM_NOT_SKEW,))
+        @test W' * CLAIM_NOT_SKEW * W != Z' * CLAIM_NOT_SKEW * Z
+    end
+end
