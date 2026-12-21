@@ -18,7 +18,7 @@ const NON_PUBLIC_IMPORTS = (
 const NON_PUBLIC_QUALIFIED = (
     :Initializer,                 # AbstractNeuralNetworks
     :dim,                         # AbstractNeuralNetworks
-    :zeros,                       # KernelAbstractions
+    :zeros,                       # KernelInterface (via KernelAbstractions)
     :jacobian!,                   # ForwardDiff
     :JacobianResult,              # DiffResults
     :jacobian,                    # DiffResults
