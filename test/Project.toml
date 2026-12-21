@@ -35,9 +35,8 @@ GeometricMachineLearning = {path = ".."}
 Aqua = "0.8.18"
 ChainRulesTestUtils = "1"
 Documenter = "1"
-# A tight lower bound. `test/quality/aqua.jl` names three of `test_explicit_imports`' seven keyword switches,
-# and 1.15 is the version those switches were read from; a wider bound would be a guess about
-# earlier ones.
+# A tight lower bound. `test/quality/explicit_imports.jl` uses `test_explicit_imports` keyword
+# switches read from 1.15; a wider bound would be a guess about earlier ones.
 ExplicitImports = "1.15"
 FiniteDifferences = "0.12.31"
 GPUArraysCore = "0.2.1"

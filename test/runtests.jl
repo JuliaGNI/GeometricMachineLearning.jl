@@ -39,6 +39,7 @@ const TESTS = [
         "Reachability of every file under test/" => "quality/reachability.jl",
         "Exported names are defined" => "quality/exports.jl",
         "Aqua's package-level checks" => "quality/aqua.jl",
+        "ExplicitImports" => "quality/explicit_imports.jl",
         "JET" => "quality/jet.jl",
         "docs/make.jl stops on a bad @ref before makedocs" => "quality/docs_make_checks_references.jl"
     ],
