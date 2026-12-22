@@ -49,14 +49,14 @@ function train_network(::Type{T}; n_epochs = 2048) where {T}
     @test loss_array₂[end] < loss_array₁[end] < T(1.6e-1)
 end
 
+# Under `train!`, `AdamOptimizerWithDecay(n_epochs)` decays from `η₁` to `η₂` over `n_epochs`
+# epochs (constant inside each epoch), so `n_epochs = 128` decays gently across the 128-epoch run.
 @doc raw"""
 `AdamOptimizerWithDecay` also has to work with manifold weights.
 
 The pairing is `Adam` plus a `DecayingStatic` step size, so the method the optimizer dispatches on is
 an ordinary `Adam` and the manifold weights take GeometricOptimizers' Adam cache like any other Adam.
 """
-# Under `train!`, `AdamOptimizerWithDecay(n_epochs)` decays from `η₁` to `η₂` over `n_epochs`
-# epochs (constant inside each epoch), so `n_epochs = 128` decays gently across the 128-epoch run.
 function train_manifold_network(::Type{T}; n_epochs = 128) where {T}
     Random.seed!(123)
     dl = sample_loader(T)

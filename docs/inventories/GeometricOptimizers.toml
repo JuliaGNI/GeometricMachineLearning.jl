@@ -1,6 +1,6 @@
 # DocInventory version 1
 project = "GeometricOptimizers.jl"
-version = "0.10.1"
+version = "0.10.4"
 
 [[jl.constant]]
 name = "GeometricOptimizers.CURVATURE_TOLERANCE"
@@ -74,8 +74,8 @@ uri = "api/optimizer_methods/#GeometricBase.update%21-Tuple%7BGeometricOptimizer
 name = "GeometricBase.update!-Tuple{NewtonState, Gradient, AbstractVector}"
 uri = "api/optimizer_methods/#GeometricBase.update%21-Tuple%7BNewtonState%2C%20Gradient%2C%20AbstractVector%7D"
 [[jl.method]]
-name = "GeometricBase.update!-Union{Tuple{T}, Tuple{GeometricOptimizers.QuasiNewtonCache{T}, BFGSState{T}, OptimizerSolution{T}, Union{AbstractArray{T}, NetworkParameters{T}}}} where T"
-uri = "api/optimizer_methods/#GeometricBase.update%21-Union%7BTuple%7BT%7D%2C%20Tuple%7BGeometricOptimizers.QuasiNewtonCache%7BT%7D%2C%20BFGSState%7BT%7D%2C%20OptimizerSolution%7BT%7D%2C%20Union%7BAbstractArray%7BT%7D%2C%20NetworkParameters%7BT%7D%7D%7D%7D%20where%20T"
+name = "GeometricBase.update!-Union{Tuple{T}, Tuple{GeometricOptimizers.QuasiNewtonCache{T}, OptimizerState{T}, OptimizerSolution{T}, Union{AbstractArray{T}, NetworkParameters{T}}}} where T"
+uri = "api/optimizer_methods/#GeometricBase.update%21-Union%7BTuple%7BT%7D%2C%20Tuple%7BGeometricOptimizers.QuasiNewtonCache%7BT%7D%2C%20OptimizerState%7BT%7D%2C%20OptimizerSolution%7BT%7D%2C%20Union%7BAbstractArray%7BT%7D%2C%20NetworkParameters%7BT%7D%7D%7D%7D%20where%20T"
 [[jl.method]]
 name = "GeometricOptimizers.AdamOptimizerWithDecay-Tuple{Integer}"
 uri = "api/linesearch/#GeometricOptimizers.AdamOptimizerWithDecay-Tuple%7BInteger%7D"
@@ -128,6 +128,12 @@ uri = "api/optimizer_methods/#GeometricOptimizers._flat_scratch-Union%7BTuple%7B
 name = "GeometricOptimizers._is_decayable-Tuple{StiefelManifold}"
 uri = "api/optimizer_methods/#GeometricOptimizers._is_decayable-Tuple%7BStiefelManifold%7D"
 [[jl.method]]
+name = "GeometricOptimizers._kernel-Tuple{GeometricOptimizers.ScaledSquaring}"
+uri = "api/retractions/#GeometricOptimizers._kernel-Tuple%7BGeometricOptimizers.ScaledSquaring%7D"
+[[jl.method]]
+name = "GeometricOptimizers._kernel_scratch-Union{Tuple{T}, Tuple{AbstractMatrix{T}, GeometricOptimizers.TaylorKernel}} where T"
+uri = "api/retractions/#GeometricOptimizers._kernel_scratch-Union%7BTuple%7BT%7D%2C%20Tuple%7BAbstractMatrix%7BT%7D%2C%20GeometricOptimizers.TaylorKernel%7D%7D%20where%20T"
+[[jl.method]]
 name = "GeometricOptimizers._manifold_αmax-Union{Tuple{T}, Tuple{NetworkParameters, Any, T}} where T"
 uri = "api/linesearch/#GeometricOptimizers._manifold_%CE%B1max-Union%7BTuple%7BT%7D%2C%20Tuple%7BNetworkParameters%2C%20Any%2C%20T%7D%7D%20where%20T"
 [[jl.method]]
@@ -137,14 +143,20 @@ uri = "api/manifolds/#GeometricOptimizers._metric_apply%21-Tuple%7BAny%2C%20Glob
 name = "GeometricOptimizers._metric_inverse!-Union{Tuple{T}, Tuple{AbstractMatrix{T}, OptimizerSolution{T}, Any}} where T"
 uri = "api/optimizer_methods/#GeometricOptimizers._metric_inverse%21-Union%7BTuple%7BT%7D%2C%20Tuple%7BAbstractMatrix%7BT%7D%2C%20OptimizerSolution%7BT%7D%2C%20Any%7D%7D%20where%20T"
 [[jl.method]]
+name = "GeometricOptimizers._metric_solve!-Tuple{Any, Any, Any, Nothing}"
+uri = "api/optimizer_methods/#GeometricOptimizers._metric_solve%21-Tuple%7BAny%2C%20Any%2C%20Any%2C%20Nothing%7D"
+[[jl.method]]
 name = "GeometricOptimizers._native_pade_polynomials-Tuple{AbstractMatrix, AbstractMatrix}"
 uri = "api/retractions/#GeometricOptimizers._native_pade_polynomials-Tuple%7BAbstractMatrix%2C%20AbstractMatrix%7D"
 [[jl.method]]
 name = "GeometricOptimizers._optimizer-Union{Tuple{T}, Tuple{OptimizerSolution{T}, OptimizerProblem{T}, OptimizerMethod, Union{Real, LinesearchMethod}, Gradient{T}, AbstractRetraction, Options{T}, Real, Any}} where T"
 uri = "api/optimizers/#GeometricOptimizers._optimizer-Union%7BTuple%7BT%7D%2C%20Tuple%7BOptimizerSolution%7BT%7D%2C%20OptimizerProblem%7BT%7D%2C%20OptimizerMethod%2C%20Union%7BReal%2C%20LinesearchMethod%7D%2C%20Gradient%7BT%7D%2C%20AbstractRetraction%2C%20Options%7BT%7D%2C%20Real%2C%20Any%7D%7D%20where%20T"
 [[jl.method]]
-name = "GeometricOptimizers._scaled_kernel!-Tuple{Any, AbstractMatrix, GeometricOptimizers.ScaledSquaring}"
-uri = "api/retractions/#GeometricOptimizers._scaled_kernel%21-Tuple%7BAny%2C%20AbstractMatrix%2C%20GeometricOptimizers.ScaledSquaring%7D"
+name = "GeometricOptimizers._scaled_kernel!-Tuple{Any, AbstractMatrix, GeometricOptimizers.TaylorKernel}"
+uri = "api/retractions/#GeometricOptimizers._scaled_kernel%21-Tuple%7BAny%2C%20AbstractMatrix%2C%20GeometricOptimizers.TaylorKernel%7D"
+[[jl.method]]
+name = "GeometricOptimizers._scaled_𝔄!-Tuple{Any, AbstractMatrix, GeometricOptimizers.ExponentialKernel, Any}"
+uri = "api/retractions/#GeometricOptimizers._scaled_%F0%9D%94%84%21-Tuple%7BAny%2C%20AbstractMatrix%2C%20GeometricOptimizers.ExponentialKernel%2C%20Any%7D"
 [[jl.method]]
 name = "GeometricOptimizers._squared_gradient_norm-Tuple{ScalarMomentAdam, GeometricOptimizers.ScalarMomentAdamCache, Gradient, StiefelManifold}"
 uri = "api/optimizer_methods/#GeometricOptimizers._squared_gradient_norm-Tuple%7BScalarMomentAdam%2C%20GeometricOptimizers.ScalarMomentAdamCache%2C%20Gradient%2C%20StiefelManifold%7D"
@@ -229,6 +241,9 @@ uri = "api/optimizer_methods/#GeometricOptimizers.default_step_size-Tuple%7BUnio
 [[jl.method]]
 name = "GeometricOptimizers.ensure_descent!-Tuple{GeometricOptimizers.OptimizerCache, OptimizerMethod, Options}"
 uri = "api/optimizers/#GeometricOptimizers.ensure_descent%21-Tuple%7BGeometricOptimizers.OptimizerCache%2C%20OptimizerMethod%2C%20Options%7D"
+[[jl.method]]
+name = "GeometricOptimizers.epoch_number-Tuple{TrainingOptimizer}"
+uri = "api/optimizers/#GeometricOptimizers.epoch_number-Tuple%7BTrainingOptimizer%7D"
 [[jl.method]]
 name = "GeometricOptimizers.geodesic-Union{Tuple{T}, Tuple{Manifold{T}, AbstractMatrix{T}}, Tuple{Manifold{T}, AbstractMatrix{T}, GeometricOptimizers.AbstractExponentialAlgorithm}} where T"
 uri = "api/retractions/#GeometricOptimizers.geodesic-Union%7BTuple%7BT%7D%2C%20Tuple%7BManifold%7BT%7D%2C%20AbstractMatrix%7BT%7D%7D%2C%20Tuple%7BManifold%7BT%7D%2C%20AbstractMatrix%7BT%7D%2C%20GeometricOptimizers.AbstractExponentialAlgorithm%7D%7D%20where%20T"
@@ -323,8 +338,8 @@ uri = "api/optimizers/#GeometricOptimizers.observe_optimizer_phase-Tuple%7BAny%2
 name = "GeometricOptimizers.opnorm₁-Tuple{AbstractMatrix}"
 uri = "api/retractions/#GeometricOptimizers.opnorm%E2%82%81-Tuple%7BAbstractMatrix%7D"
 [[jl.method]]
-name = "GeometricOptimizers.optimization_step!-Union{Tuple{T}, Tuple{OptimizerSolution{T}, TrainingOptimizer{<:Union{GradientMethod, Adam, AdamWithEuclideanDecay, DirectMomentum, DirectScalarMomentAdam, FactoredStiefelAdam, MomentumMethod, ScalarMomentAdam}, <:GeometricOptimizers.OptimizerCache, <:OptimizerState{T}}, Union{AbstractArray{T}, NetworkParameters{T}}}} where T"
-uri = "api/optimizers/#GeometricOptimizers.optimization_step%21-Union%7BTuple%7BT%7D%2C%20Tuple%7BOptimizerSolution%7BT%7D%2C%20TrainingOptimizer%7B%3C%3AUnion%7BGradientMethod%2C%20Adam%2C%20AdamWithEuclideanDecay%2C%20DirectMomentum%2C%20DirectScalarMomentAdam%2C%20FactoredStiefelAdam%2C%20MomentumMethod%2C%20ScalarMomentAdam%7D%2C%20%3C%3AGeometricOptimizers.OptimizerCache%2C%20%3C%3AOptimizerState%7BT%7D%7D%2C%20Union%7BAbstractArray%7BT%7D%2C%20NetworkParameters%7BT%7D%7D%7D%7D%20where%20T"
+name = "GeometricOptimizers.optimization_step!-Union{Tuple{T}, Tuple{OptimizerSolution{T}, TrainingOptimizer{<:Union{GradientMethod, Adam, AdamWithEuclideanDecay, DirectMomentum, DirectScalarMomentAdam, FactoredStiefelAdam, MomentumMethod, ScalarMomentAdam}, <:GeometricOptimizers.OptimizerCache, <:OptimizerState{T}}, Union{AbstractArray{T}, NetworkParameters{T}}}, Tuple{OptimizerSolution{T}, TrainingOptimizer{<:Union{GradientMethod, Adam, AdamWithEuclideanDecay, DirectMomentum, DirectScalarMomentAdam, FactoredStiefelAdam, MomentumMethod, ScalarMomentAdam}, <:GeometricOptimizers.OptimizerCache, <:OptimizerState{T}}, Union{AbstractArray{T}, NetworkParameters{T}}, Union{Nothing, Integer}}} where T"
+uri = "api/optimizers/#GeometricOptimizers.optimization_step%21-Union%7BTuple%7BT%7D%2C%20Tuple%7BOptimizerSolution%7BT%7D%2C%20TrainingOptimizer%7B%3C%3AUnion%7BGradientMethod%2C%20Adam%2C%20AdamWithEuclideanDecay%2C%20DirectMomentum%2C%20DirectScalarMomentAdam%2C%20FactoredStiefelAdam%2C%20MomentumMethod%2C%20ScalarMomentAdam%7D%2C%20%3C%3AGeometricOptimizers.OptimizerCache%2C%20%3C%3AOptimizerState%7BT%7D%7D%2C%20Union%7BAbstractArray%7BT%7D%2C%20NetworkParameters%7BT%7D%7D%7D%2C%20Tuple%7BOptimizerSolution%7BT%7D%2C%20TrainingOptimizer%7B%3C%3AUnion%7BGradientMethod%2C%20Adam%2C%20AdamWithEuclideanDecay%2C%20DirectMomentum%2C%20DirectScalarMomentAdam%2C%20FactoredStiefelAdam%2C%20MomentumMethod%2C%20ScalarMomentAdam%7D%2C%20%3C%3AGeometricOptimizers.OptimizerCache%2C%20%3C%3AOptimizerState%7BT%7D%7D%2C%20Union%7BAbstractArray%7BT%7D%2C%20NetworkParameters%7BT%7D%7D%2C%20Union%7BNothing%2C%20Integer%7D%7D%7D%20where%20T"
 [[jl.method]]
 name = "GeometricOptimizers.orthonormal_columns-Tuple{Any}"
 uri = "api/manifolds/#GeometricOptimizers.orthonormal_columns-Tuple%7BAny%7D"
@@ -334,6 +349,9 @@ uri = "api/optimizers/#GeometricOptimizers.refresh_latest_gradient%21-Tuple%7BGe
 [[jl.method]]
 name = "GeometricOptimizers.restart!-Tuple{BFGSState}"
 uri = "api/optimizer_methods/#GeometricOptimizers.restart%21-Tuple%7BBFGSState%7D"
+[[jl.method]]
+name = "GeometricOptimizers.restart!-Tuple{LBFGSState}"
+uri = "api/optimizer_methods/#GeometricOptimizers.restart%21-Tuple%7BLBFGSState%7D"
 [[jl.method]]
 name = "GeometricOptimizers.restart!-Tuple{OptimizerState}"
 uri = "api/optimizers/#GeometricOptimizers.restart%21-Tuple%7BOptimizerState%7D"
@@ -568,6 +586,9 @@ uri = "api/manifolds/#$"
 name = "GeometricOptimizers.EventLog"
 uri = "api/optimizers/#$"
 [[jl.type]]
+name = "GeometricOptimizers.ExponentialKernel"
+uri = "api/retractions/#$"
+[[jl.type]]
 name = "GeometricOptimizers.FactoredStiefelAdam"
 uri = "api/optimizer_methods/#$"
 [[jl.type]]
@@ -603,6 +624,12 @@ uri = "api/special_matrices/#$"
 [[jl.type]]
 name = "GeometricOptimizers.GrassmannManifold"
 uri = "api/manifolds/#$"
+[[jl.type]]
+name = "GeometricOptimizers.LBFGS"
+uri = "api/optimizer_methods/#$"
+[[jl.type]]
+name = "GeometricOptimizers.LBFGSState"
+uri = "api/optimizer_methods/#$"
 [[jl.type]]
 name = "GeometricOptimizers.Manifold"
 uri = "api/manifolds/#$"
@@ -663,6 +690,15 @@ uri = "api/optimizers/#$"
 [[jl.type]]
 name = "GeometricOptimizers.OrthonormalizationFailure"
 uri = "api/manifolds/#$"
+[[jl.type]]
+name = "GeometricOptimizers.PadeLAPACKLU"
+uri = "api/retractions/#$"
+[[jl.type]]
+name = "GeometricOptimizers.PadeNewtonSchulz"
+uri = "api/retractions/#$"
+[[jl.type]]
+name = "GeometricOptimizers.PadeSimpleLU"
+uri = "api/retractions/#$"
 [[jl.type]]
 name = "GeometricOptimizers.PhaseTimer"
 uri = "api/optimizers/#$"
@@ -745,6 +781,9 @@ uri = "api/special_matrices/#$"
 name = "GeometricOptimizers.SymplecticStiefelManifold"
 uri = "api/manifolds/#$"
 [[jl.type]]
+name = "GeometricOptimizers.TaylorKernel"
+uri = "api/retractions/#$"
+[[jl.type]]
 name = "GeometricOptimizers.TaylorSeries"
 uri = "api/retractions/#$"
 [[jl.type]]
@@ -783,6 +822,10 @@ dispname = "Special Matrices"
 name = "api/special_matrices"
 uri = "api/special_matrices/"
 [[std.doc]]
+dispname = "Row-Sparse Subspaces on the Grassmann Manifold"
+name = "examples/sparse_grassmann"
+uri = "examples/sparse_grassmann/"
+[[std.doc]]
 dispname = "Exponential Algorithms"
 name = "exponential_algorithms"
 uri = "exponential_algorithms/"
@@ -794,6 +837,10 @@ uri = "global_tangent_spaces/"
 dispname = "Home"
 name = "index"
 uri = ""
+[[std.doc]]
+dispname = "Limited-Memory BFGS"
+name = "lbfgs"
+uri = "lbfgs/"
 [[std.doc]]
 dispname = "Linesearch"
 name = "linesearch"
@@ -924,6 +971,10 @@ dispname = "A manifold step does not want alpha le 1"
 name = "A-manifold-step-does-not-want-\\alpha-\\le-1"
 uri = "linesearch_on_manifolds/#A-manifold-step-does-not-want-%5Calpha-%5Cle-1"
 [[std.label]]
+dispname = "A planted sparse subspace"
+name = "A-planted-sparse-subspace"
+uri = "examples/sparse_grassmann/#$"
+[[std.label]]
 dispname = "A symplectic lift"
 name = "A-symplectic-lift"
 uri = "manifolds/biorthogonal_manifold/#$"
@@ -931,6 +982,14 @@ uri = "manifolds/biorthogonal_manifold/#$"
 dispname = "API Reference"
 name = "API-Reference"
 uri = "api/#$"
+[[std.label]]
+dispname = "Across gamma"
+name = "Across-\\gamma"
+uri = "examples/sparse_grassmann/#Across-%5Cgamma"
+[[std.label]]
+dispname = "Adam on a subgradient, then a threshold"
+name = "Adam-on-a-subgradient,-then-a-threshold"
+uri = "examples/sparse_grassmann/#Adam-on-a-subgradient%2C-then-a-threshold"
 [[std.label]]
 dispname = "Adding one"
 name = "Adding-one"
@@ -947,6 +1006,10 @@ uri = "exponential_algorithms/#$"
 dispname = "Arithmetic and broadcasting on a device"
 name = "Arithmetic-and-broadcasting-on-a-device"
 uri = "special_matrices/#$"
+[[std.label]]
+dispname = "Balancing the argument"
+name = "Balancing-the-argument"
+uri = "exponential_algorithms/#$"
 [[std.label]]
 dispname = "Basic Concepts from General Topology"
 name = "Basic-Concepts-from-General-Topology"
@@ -1064,6 +1127,10 @@ dispname = "Keeping a fixed learning rate"
 name = "Keeping-a-fixed-learning-rate"
 uri = "linesearch_on_manifolds/#$"
 [[std.label]]
+dispname = "Limited-Memory BFGS"
+name = "Limited-Memory-BFGS"
+uri = "lbfgs/#$"
+[[std.label]]
 dispname = "Linesearch API"
 name = "Linesearch-API"
 uri = "api/linesearch/#$"
@@ -1079,6 +1146,10 @@ uri = "linesearch_on_manifolds/#$"
 dispname = "Manifolds API"
 name = "Manifolds-API"
 uri = "api/manifolds/#$"
+[[std.label]]
+dispname = "Memory and iterations"
+name = "Memory-and-iterations"
+uri = "lbfgs/#$"
 [[std.label]]
 dispname = "Metrics, the Direct Cayley Retraction and Vector Transports"
 name = "Metrics,-the-Direct-Cayley-Retraction-and-Vector-Transports"
@@ -1149,6 +1220,10 @@ uri = "manifolds/biorthogonal_manifold/#$"
 dispname = "Riemannian Manifolds"
 name = "Riemannian-Manifolds"
 uri = "manifolds/riemannian_manifolds/#$"
+[[std.label]]
+dispname = "Row-Sparse Subspaces on the Grassmann Manifold"
+name = "Row-Sparse-Subspaces-on-the-Grassmann-Manifold"
+uri = "examples/sparse_grassmann/#$"
 [[std.label]]
 dispname = "Sample Random Matrices"
 name = "Sample-Random-Matrices"
@@ -1346,6 +1421,14 @@ dispname = "The idea: a global tangent space for homogeneous spaces"
 name = "The-idea:-a-global-tangent-space-for-homogeneous-spaces"
 uri = "manifold_optimizers/#The-idea%3A-a-global-tangent-space-for-homogeneous-spaces"
 [[std.label]]
+dispname = "The initial matrix"
+name = "The-initial-matrix"
+uri = "lbfgs/#$"
+[[std.label]]
+dispname = "The kernel, the denominator and the balancing"
+name = "The-kernel,-the-denominator-and-the-balancing"
+uri = "exponential_algorithms/#The-kernel%2C-the-denominator-and-the-balancing"
+[[std.label]]
 dispname = "The lift to the global tangent space"
 name = "The-lift-to-the-global-tangent-space"
 uri = "manifold_optimizers/#$"
@@ -1377,6 +1460,10 @@ uri = "manifold_optimizers/#The-optimizer-framework%2C-step-by-step"
 dispname = "The optimizers"
 name = "The-optimizers"
 uri = "manifolds/biorthogonal_manifold/#$"
+[[std.label]]
+dispname = "The penalty"
+name = "The-penalty"
+uri = "examples/sparse_grassmann/#$"
 [[std.label]]
 dispname = "The phases"
 name = "The-phases"
@@ -1417,6 +1504,10 @@ uri = "optimizer_methods/#The-source%27s-projection-%2Ais%2A-global_rep"
 dispname = "The threshold theta"
 name = "The-threshold-\\theta"
 uri = "exponential_algorithms/#The-threshold-%5Ctheta"
+[[std.label]]
+dispname = "The two-loop recursion"
+name = "The-two-loop-recursion"
+uri = "lbfgs/#$"
 [[std.label]]
 dispname = "Time-Dependent Vector Fields"
 name = "Time-Dependent-Vector-Fields"

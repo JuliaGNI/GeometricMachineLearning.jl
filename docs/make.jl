@@ -39,15 +39,15 @@ Downloads.download(
 #
 #     julia --project=docs -e 'using DocInventories; DocInventories.save(
 #         "docs/inventories/GeometricOptimizers.toml",
-#         Inventory("https://juliagni.github.io/GeometricOptimizers.jl/v0.10.1/objects.inv";
-#                   root_url = "https://juliagni.github.io/GeometricOptimizers.jl/v0.10.1/"))'
+#         Inventory("https://juliagni.github.io/GeometricOptimizers.jl/v0.10.4/objects.inv";
+#                   root_url = "https://juliagni.github.io/GeometricOptimizers.jl/v0.10.4/"))'
 #
 # `save` is not exported — it has to be qualified. `root_url` is not written to the TOML either; it
 # is `InterLinks` below that supplies the root at build time.
 #
 links = InterLinks(
     "GeometricOptimizers" => (
-    "https://juliagni.github.io/GeometricOptimizers.jl/v0.10.1/",
+    "https://juliagni.github.io/GeometricOptimizers.jl/v0.10.4/",
     joinpath(@__DIR__, "inventories", "GeometricOptimizers.toml")
 ),
 )
