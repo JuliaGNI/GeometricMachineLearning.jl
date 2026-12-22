@@ -1,5 +1,6 @@
 using GeometricMachineLearning
 using GeometricMachineLearning: NetworkLoss, params, ZygotePullback
+using GeometricOptimizers: epoch_number
 using AbstractNeuralNetworks: ArrayOrNamedTuple
 using NeuralNetworkParameters: NetworkParameters
 import ReducedComplexityModeling
@@ -67,6 +68,97 @@ end
     @test params(nn₁).L1.weight isa StiefelManifold{T}
     @test params(nn₁) == params(nn₂)
     @test opt₁.state.iterations == opt₂.state.iterations == 30
+    @test epoch_number(opt₁) == epoch_number(opt₂) == 10
+end
+
+# A pullback with alternating unit gradients on a 1-parameter `Dense` weight so each minibatch step
+# moves `W[1, 1]` by `±α` near zero without cancellation, recording the observed step size of every
+# minibatch.
+struct MeasuringPullback{T} <: AbstractPullback{FeedForwardLoss}
+    step::Base.RefValue{Int}
+    w_prev::Base.RefValue{T}
+    sgn_prev::Base.RefValue{T}
+    steps::Vector{T}
+end
+
+function (pb::MeasuringPullback{T})(
+        ps::NetworkParameters, model,
+        ::Tuple{<:ArrayOrNamedTuple, <:ArrayOrNamedTuple}) where {T}
+    if pb.step[] > 0
+        push!(pb.steps, pb.sgn_prev[] * (pb.w_prev[] - ps.L1.W[1, 1]))
+    end
+    pb.step[] += 1
+    sgn = isodd(pb.step[]) ? one(T) : -one(T)
+    pb.w_prev[] = ps.L1.W[1, 1]
+    pb.sgn_prev[] = sgn
+    back = _ -> NetworkParameters((L1 = (W = fill(sgn, 1, 1), b = zeros(T, 1)),))
+    zero(T), back
+end
+
+# Under `train!` with `b > 1` minibatches per epoch, a `DecayingStatic` schedule advances once per
+# epoch: every minibatch of epoch `k` takes `γ^k η₁`, the last epoch `k = n` takes `η₂`, and a
+# second `train!` call resumes from `epoch_number(opt) + 1`.
+@testset "train! advances DecayingStatic once per epoch when b > 1 ($T)" for T in REAL_ELTYPES
+    η₁, η₂, n, b = T(1.0e-2), T(1.0e-4), 5, 4
+    γ = T(exp(log(η₂ / η₁) / n))
+    dl = DataLoader(zeros(T, 1, 20), zeros(T, 1, 20); suppress_info = true)
+    batch = Batch(5)  # 20 ÷ 5 = 4 batches per epoch
+
+    nn = NeuralNetwork(Chain(Dense(1, 1, identity)), CPU(), T)
+    params(nn).L1.W .= zero(T)
+    params(nn).L1.b .= zero(T)
+    opt = TrainingOptimizer(nn.params;
+        algorithm = GradientMethod(), linesearch = DecayingStatic(; η₁, η₂, n))
+
+    step_sizes = T[]
+    pb = MeasuringPullback{T}(Ref(0), Ref(zero(T)), Ref(one(T)), step_sizes)
+    train!(nn, opt, dl, batch, n; loss = pb, show_progress = false)
+    push!(step_sizes, pb.sgn_prev[] * (pb.w_prev[] - params(nn).L1.W[1, 1]))
+
+    @test length(step_sizes) == n * b
+    @test opt.state.iterations == n * b
+    @test epoch_number(opt) == n
+    for k in 1:n
+        expected = γ^k * η₁
+        epoch_steps = step_sizes[((k - 1) * b + 1):(k * b)]
+        @test all(α -> isapprox(α, expected; rtol = 8 * eps(T)), epoch_steps)
+    end
+    @test isapprox(step_sizes[end], η₂; rtol = 8 * eps(T))
+
+    # A second `train!` call on the same optimizer resumes at epochs `n + 1` and `n + 2`.
+    step_sizes_2 = T[]
+    pb2 = MeasuringPullback{T}(Ref(0), Ref(zero(T)), Ref(one(T)), step_sizes_2)
+    train!(nn, opt, dl, batch, 2; loss = pb2, show_progress = false)
+    push!(step_sizes_2, pb2.sgn_prev[] * (pb2.w_prev[] - params(nn).L1.W[1, 1]))
+
+    @test length(step_sizes_2) == 2 * b
+    @test opt.state.iterations == (n + 2) * b
+    @test epoch_number(opt) == n + 2
+    for j in 1:2
+        expected = γ^(n + j) * η₁
+        epoch_steps = step_sizes_2[((j - 1) * b + 1):(j * b)]
+        @test all(α -> isapprox(α, expected; rtol = 8 * eps(T)), epoch_steps)
+        @test !isapprox(epoch_steps[1], γ^j * η₁; rtol = 1.0e-2)
+    end
+
+    # Two calls of `train!` with `AdamOptimizerWithDecay` reproduce one combined call exactly.
+    x = T.(randn(Random.Xoshiro(12), 6, 30))
+    dl_adam = DataLoader(x, x[1:2, :]; suppress_info = true)
+    function trained_decay(epochs...)
+        Random.seed!(13)
+        m = NeuralNetwork(Chain(StiefelLayer(6, 3), Dense(3, 2, tanh)), T)
+        o = TrainingOptimizer(m.params; AdamOptimizerWithDecay(6; η₁, η₂)...)
+        for ne in epochs
+            train!(
+                m, o, dl_adam, Batch(10), ne; loss = FeedForwardLoss(), show_progress = false)
+        end
+        m, o
+    end
+    nn_split, opt_split = trained_decay(4, 2)
+    nn_whole, opt_whole = trained_decay(6)
+    @test params(nn_split) == params(nn_whole)
+    @test epoch_number(opt_split) == epoch_number(opt_whole) == 6
+    @test opt_split.state.iterations == opt_whole.state.iterations == 18
 end
 
 # The history has the type of the loss value, and nothing is converted: the network's element type

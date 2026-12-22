@@ -296,59 +296,6 @@ What is known to be wrong in GeometricMachineLearning and is not fixed.
   `ResNetLayer`, because its `width` is `dim`. Closing this entry means a sentence in the docstring
   of `ResNetLayer` that points to `WideResNetLayer`.
 
-### K45 · The schedule of `AdamOptimizerWithDecay` advances per minibatch, and ten call sites in tutorials and scripts and three in the tests give it a horizon in epochs, so it ends before the training does.
-
-- **location:** `docs/src/tutorials/symplectic_autoencoder.md:149`
-- **kind:** defect
-- **found:** 2026-11-04
-- **evidence:**
-  The positional argument of `AdamOptimizerWithDecay` is the horizon `n` of `DecayingStatic`, in
-  optimization steps, and `train!` takes one step per minibatch. The schedule is
-  `α(t) = η₁ (η₂ / η₁)^(t / n)` with no floor, so a horizon in epochs reaches `η₂` early and the step
-  goes on falling. The batches per epoch are `number_of_batches` of each site's loader and batch;
-  the last step is the formula at the last step of the run, with `η₁ = 1e-2` and `η₂ = 1e-6`.
-
-  | call site | `n` | epochs | batches per epoch | `n` reached at epoch | last step |
-  |:--|:--|:--|:--|:--|:--|
-  | `docs/src/tutorials/symplectic_autoencoder.md:149` | 65536 | 262144 | 2 | 32768 | `1e-34` |
-  | `docs/src/tutorials/symplectic_autoencoder.md:284`, `:480` | 65536 | 65536 | 2 | 32768 | `1e-10` |
-  | `docs/src/tutorials/volume_preserving_transformer_rigid_body.md:202` | 500000 | 500000 | 8 | 62500 | `1e-34` |
-  | `docs/src/tutorials/symplectic_transformer.md:66` | 2000 | 2000 | 2 | 1000 | `1e-10` |
-  | `docs/src/tutorials/linear_symplectic_transformer.md:66` | 2000 | 2000 | 2 | 1000 | `1e-10` |
-  | `scripts/reproduction/volume_preserving_transformer/rigid_body.jl:54` | 500000 | 500000 | 8 | 62500 | `1e-34` |
-  | `scripts/reproduction/symplectic_autoencoders/online_transformer_for_sae.jl:54` | 65536 | 65536 | 2 | 32768 | `1e-10` |
-  | `scripts/reproduction/symplectic_autoencoders/online_sympnet.jl:42`, `:110` | 262144 | 262144 | 2 | 131072 | `1e-10` |
-  | `test/optimizers/adam_with_learning_rate_decay.jl:38` | 2048 | 2048 | 13 | 158 | `1e-54` |
-  | `test/optimizers/adam_with_learning_rate_decay.jl:66` | 128 | 128 | 13 | 10 | `1e-54` |
-  | `test/optimizers/structured_array_parameters.jl:37` | 2 | 2 | 19 for `Batch(5)`, 15 for `Batch(5, 3)` | 1 | `1e-78`, `1e-62` |
-
-  `docs/src/optimizers/optimizer.md:23` shows the same call with no data set, so it has no row.
-
-  The fix is in the schedule. A planned pair of pull requests makes the schedule advance per epoch,
-  so that `n_epochs` is the horizon. No call site changes but
-  `docs/src/tutorials/symplectic_autoencoder.md:149`, which gives 65536 for a run of 262144 epochs.
-  These results depend on the fix:
-
-  - The autoencoder and rigid-body pages show the runs behind the committed weights of
-    `docs/src/tutorials/*.h5`, and the scripts are the record of those runs. After the fix a script
-    gives other weights at its next run, which takes hours on a GPU. The two transformer pages
-    retrain at each build, so their figures change at the next build.
-  - The autoencoder page and the scripts do not agree on the runs. For the autoencoder, line 149
-    names `integrator_train_epochs`, a constant the page defines at line 271, and
-    `online_sympnet.jl:42` passes `n_epochs`. For the integrator, line 284 and
-    `online_transformer_for_sae.jl:54` give 65536, and `online_sympnet.jl:110` gives 262144.
-    `scripts/utilities/convert_jld2_to_h5.jl:32` converts `sae_parameters.jld2`, which only
-    `online_sympnet.jl:67` saves, and both scripts save `integrator_parameters.jld2`. The `.jld2`
-    files are not in the repository, and nothing in the tree records the schedule of those runs.
-  - `test/optimizers/adam_with_learning_rate_decay.jl:48` orders the final losses of the decayed and
-    the plain run, so that test runs again after the fix and its bound can move. The comment at
-    lines 57 to 59 says that a 32-epoch budget reaches `η₂` almost at once, which holds per
-    minibatch and not per epoch, so it changes with the fix.
-    `test/optimizers/structured_array_parameters.jl:41` asserts only finite losses.
-
-  Closing this entry means the per-epoch schedule, the test run again, a correction of that comment,
-  and a correction of `docs/src/tutorials/symplectic_autoencoder.md:149`.
-
 ## Upstream
 
 ### K2 · Revise prints EMFILE errors in the test log

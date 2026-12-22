@@ -55,8 +55,9 @@ import GeometricOptimizers: Geodesic, Cayley, geodesic, cayley, retraction
 import GeometricOptimizers: GradientMethod, MomentumMethod, Adam, AdamWithEuclideanDecay,
                             AdamOptimizerWithDecay, DecayingStatic,
                             CompositeMethod, FactoredStiefelAdam
-# The training step: `train!` takes a `TrainingOptimizer` and calls `optimization_step!`.
-import GeometricOptimizers: TrainingOptimizer, optimization_step!
+# The training step: `train!` takes a `TrainingOptimizer`, reads `epoch_number`, and calls
+# `optimization_step!`.
+import GeometricOptimizers: TrainingOptimizer, optimization_step!, epoch_number
 import GeometricOptimizers: update!
 # `solve!` is imported rather than started afresh, so that GML's `solve!` on a `PSDArch` network is
 # a method of the verb a caller already has from GeometricOptimizers, not a second one of the name.

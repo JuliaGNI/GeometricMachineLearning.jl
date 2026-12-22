@@ -171,7 +171,12 @@ Note that we set the keyword `skew_sym` to `false` here. This is different from 
 Main.remark(raw"The two plain `julia` fences on this page are shown and **not run** when the
 " * Main.indentation * raw"documentation is built: the first selects a GPU backend, and the second is the training,
 " * Main.indentation * raw"which took hours on one. The block after each is what the build actually executes -- the CPU
-" * Main.indentation * raw"backend, and the committed network parameters loaded from the `.h5` files beside this page.
+" * Main.indentation * raw"backend, and the committed network parameters loaded from the `.h5` files beside this page
+" * Main.indentation * raw"(`transformer_rigid_body_nn_vpff.h5`, `transformer_rigid_body_nn_vpt.h5`, and
+" * Main.indentation * raw"`transformer_rigid_body_nn_st.h5`). **Provenance:** these `.h5` weights were produced with
+" * Main.indentation * raw"the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay` schedule (which advanced `DecayingStatic`
+" * Main.indentation * raw"once per minibatch step rather than once per epoch, converted from `.jld2` without retraining);
+" * Main.indentation * raw"re-running the script with the per-epoch schedule produces different weights.
 " * Main.indentation * raw"`scripts/reproduction/volume_preserving_transformer/rigid_body.jl` reproduces the training at
 " * Main.indentation * raw"full size, and CI runs it at a smoke size on every pull request.")
 ```
@@ -224,6 +229,7 @@ using HDF5 # hide
 const NNP = parentmodule(NetworkParameters) # hide
 NNP.register_parameter_type!("LowerTriangular", (S, md) -> StrictlyLowerTriangular(S.S, S.n)) # hide
 NNP.register_parameter_type!("UpperTriangular", (S, md) -> StrictlyUpperTriangular(S.S, S.n)) # hide
+# Provenance: trained with the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained). # hide
 nn_vpff = load(NeuralNetwork, "transformer_rigid_body_nn_vpff.h5", nn_vpff.architecture) # hide
 nn_vpt = load(NeuralNetwork, "transformer_rigid_body_nn_vpt.h5", nn_vpt.architecture) # hide
 nn_st = load(NeuralNetwork, "transformer_rigid_body_nn_st.h5", nn_st.architecture) # hide

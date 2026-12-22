@@ -13,6 +13,36 @@ breaking release).
 > alongside the work. Where a release removed exported names the list is given; where it is a
 > reconstruction of intent, it says so.
 
+## [Unreleased]
+
+### Changed
+
+- **`train!` passes the 1-based epoch index to `GeometricOptimizers.optimization_step!` on every
+  minibatch of an epoch, so `DecayingStatic` and `AdamOptimizerWithDecay(n_epochs)` advance once per
+  epoch rather than once per minibatch.** A subsequent `train!` call on the same optimizer resumes
+  the schedule from `GeometricOptimizers.epoch_number(opt) + 1`. Under `DecayingStatic` and
+  `AdamOptimizerWithDecay(n_epochs)`, the step size stays constant across all minibatches of an
+  epoch and reaches `η₂` at epoch `n_epochs`, while `opt.state.iterations` and Adam's bias
+  correction continue to count minibatch steps. Trained results change under `DecayingStatic` and
+  `AdamOptimizerWithDecay` whenever there is more than one minibatch per epoch, because the
+  schedule holds its step size across the minibatches of each epoch rather than decaying per
+  minibatch. `[compat]` bumps `GeometricOptimizers` to `"0.10.4"`, which provides `epoch_number`
+  and the optional `epoch` argument on `optimization_step!`. `docs/src/optimizers/optimizer.md`
+  describes the per-epoch schedule under `train!`. This closes known issue **K45**, which is removed
+  from `KNOWN_ISSUES.md`.
+
+### Fixed
+
+- **`docs/src/tutorials/symplectic_autoencoder.md` passes `n_epochs` instead of
+  `integrator_train_epochs` to `AdamOptimizerWithDecay` for the autoencoder, and the GPU tutorials
+  record the provenance of their six committed `.h5` weight files without retraining them.**
+  `docs/src/tutorials/symplectic_autoencoder.md` and
+  `docs/src/tutorials/volume_preserving_transformer_rigid_body.md` record that their committed
+  weights (`sae_parameters.h5`, `integrator_parameters.h5`, `integrator_parameters_psd.h5`,
+  `transformer_rigid_body_nn_vpff.h5`, `transformer_rigid_body_nn_vpt.h5` and
+  `transformer_rigid_body_nn_st.h5`) come from the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay`
+  schedule (converted from `.jld2` without retraining).
+
 ## [0.10.3] — 2026-12-21
 
 ### Added
