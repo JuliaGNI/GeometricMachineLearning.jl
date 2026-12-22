@@ -33,8 +33,9 @@ function train_network(::Type{T}; n_epochs = 2048) where {T}
 
     o₁ = TrainingOptimizer(nn₁.params; algorithm = Adam())
     # `AdamOptimizerWithDecay` is GeometricOptimizers', and returns the `(algorithm, linesearch)`
-    # pairing the keywords take, so it splats rather than being passed positionally. Its argument
-    # counts optimization steps, and the optimizer converts it to the element type of the network.
+    # pairing the keywords take, so it splats rather than being passed positionally. Under `train!`,
+    # its argument is the horizon in epochs, and the optimizer converts it to the element type of
+    # the network.
     o₂ = TrainingOptimizer(nn₂.params; AdamOptimizerWithDecay(n_epochs)...)
 
     batch = Batch(5, 1)
@@ -48,15 +49,14 @@ function train_network(::Type{T}; n_epochs = 2048) where {T}
     @test loss_array₂[end] < loss_array₁[end] < T(1.6e-1)
 end
 
+# Under `train!`, `AdamOptimizerWithDecay(n_epochs)` decays from `η₁` to `η₂` over `n_epochs`
+# epochs (constant inside each epoch), so `n_epochs = 128` decays gently across the 128-epoch run.
 @doc raw"""
 `AdamOptimizerWithDecay` also has to work with manifold weights.
 
 The pairing is `Adam` plus a `DecayingStatic` step size, so the method the optimizer dispatches on is
 an ordinary `Adam` and the manifold weights take GeometricOptimizers' Adam cache like any other Adam.
 """
-# `n_epochs = 128` and not 32: `AdamOptimizerWithDecay(n_epochs)` fixes
-# γ = exp(log(η₂/η₁)/n_epochs), so a 32-epoch budget drives the learning rate to η₂ = 1e-6 almost
-# at once and the run barely trains. Over 128 epochs the decay is gentle enough that the run trains.
 function train_manifold_network(::Type{T}; n_epochs = 128) where {T}
     Random.seed!(123)
     dl = sample_loader(T)

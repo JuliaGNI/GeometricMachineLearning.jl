@@ -15,7 +15,7 @@ using Test
 # `piracies` runs through `test_all` with `treat_as_own = [Batch]`, the one type this package
 # re-exports from `ReducedComplexityModeling` that its deliberate methods on another package's
 # function need. Two methods are reported without the list, and each names a `Batch`: this
-# package's `train!` on a network (`src/data_loader/train.jl:34-35`) and the keyword wrapper Julia
+# package's `train!` on a network (`src/data_loader/train.jl`) and the keyword wrapper Julia
 # derives from that method. Both are deliberate -- the training loop is this package's, and the
 # other package owns the loader and the generic -- so naming `Batch` as this package's own keeps
 # Aqua's check on and passing rather than switching it off. An architecture and a batch with no

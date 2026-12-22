@@ -16,7 +16,10 @@ which draws the minibatches of a data loader over epochs, computes the gradient 
 with automatic differentiation or a symbolic pullback, and takes one step per minibatch.
 
 The gradient comes from one minibatch at a time, so there is no objective function to hand a line
-search; the step size is a number or a `GeometricOptimizers.DecayingStatic` schedule:
+search; the step size is a number or a `GeometricOptimizers.DecayingStatic` schedule. Under
+[`train!`](@ref), a `DecayingStatic` schedule (including `AdamOptimizerWithDecay(n_epochs)`)
+advances once per epoch rather than once per minibatch, holding the step size constant across every
+minibatch of an epoch and reaching `η₂` at epoch `n_epochs`:
 
 ```julia
 opt = TrainingOptimizer(nn.params; algorithm = Adam(), linesearch = 1e-3)
