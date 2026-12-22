@@ -535,7 +535,7 @@ What is known to be wrong in GeometricMachineLearning and is not fixed.
 
 ### K43 · On a batch of more than one sample, `FeedForwardLoss` through a `SymbolicPullback` and through a `ZygotePullback` descends two objectives.
 
-- **location:** `src/data_loader/train.jl:36`
+- **location:** `src/data_loader/train.jl` `loss::Union{NetworkLoss, AbstractPullback}`
 - **kind:** upstream
 - **found:** 2026-11-04
 - **evidence:**

@@ -35,9 +35,10 @@ import DiffResults
 # through `using` warns on every such method — "Constructor for type … was extended in
 # `GeometricMachineLearning` without explicit qualification or import". The re-exports below are
 # what keep `using GeometricMachineLearning` alone sufficient. Of these imports, `update!`,
-# `solve!`, `optimization_step!` and `orthonormal_columns` are not re-exported. All four are
-# exported by `GeometricOptimizers`, so a caller reaches any of them there; this package uses
-# `optimization_step!` and `orthonormal_columns` itself.
+# `solve!`, `optimization_step!`, `epoch_number` and `orthonormal_columns` are not re-exported. All
+# five are public in `GeometricOptimizers` (`epoch_number` is `public`, the other four exported), so
+# a caller reaches any of them there; this package uses `optimization_step!`, `epoch_number` and
+# `orthonormal_columns` itself.
 import GeometricOptimizers
 import GeometricOptimizers: Manifold, StiefelManifold, GrassmannManifold,
                             BiorthogonalManifold

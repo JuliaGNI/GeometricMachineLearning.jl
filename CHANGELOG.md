@@ -40,8 +40,8 @@ breaking release).
   `docs/src/tutorials/volume_preserving_transformer_rigid_body.md` record that their committed
   weights (`sae_parameters.h5`, `integrator_parameters.h5`, `integrator_parameters_psd.h5`,
   `transformer_rigid_body_nn_vpff.h5`, `transformer_rigid_body_nn_vpt.h5` and
-  `transformer_rigid_body_nn_st.h5`) come from the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay`
-  schedule (converted from `.jld2` without retraining).
+  `transformer_rigid_body_nn_st.h5`) come from the `GeometricOptimizers < 0.10.4` per-minibatch
+  `AdamOptimizerWithDecay` schedule (converted from `.jld2` without retraining).
 
 ## [0.10.3] — 2026-12-21
 

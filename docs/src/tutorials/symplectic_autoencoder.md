@@ -130,7 +130,7 @@ Main.remark(raw"The training blocks on this page are in plain `julia` fences, so
 " * Main.indentation * raw"instead is the *committed result* of those runs, loaded from the `.h5` files beside this page
 " * Main.indentation * raw"(`sae_parameters.h5`, `integrator_parameters.h5`, and `integrator_parameters_psd.h5`),
 " * Main.indentation * raw"so the figures below are produced from the trained networks rather than from a token
-" * Main.indentation * raw"re-training. **Provenance:** these `.h5` weights were produced with the pre-0.10.4
+" * Main.indentation * raw"re-training. **Provenance:** these `.h5` weights were produced with the `GeometricOptimizers < 0.10.4`
 " * Main.indentation * raw"per-minibatch `AdamOptimizerWithDecay` schedule (which advanced `DecayingStatic` once per
 " * Main.indentation * raw"minibatch step rather than once per epoch, converted from `.jld2` without retraining);
 " * Main.indentation * raw"re-running the scripts with the per-epoch schedule produces different weights. The code paths
@@ -169,7 +169,7 @@ sae_nn_cpu = mtc(sae_nn_gpu)
 
 ```@setup toda_lattice
 using HDF5
-# Provenance: trained with the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained).
+# Provenance: trained with the `GeometricOptimizers < 0.10.4` per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained).
 sae_nn_cpu = load(NeuralNetwork, "sae_parameters.h5", sae_arch)
 nothing  # hide
 ```
@@ -312,7 +312,7 @@ train_integrator_loss = train!( integrator_nn,
 We can now evaluate the solution:
 
 ```@example toda_lattice
-# Provenance: trained with the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained). # hide
+# Provenance: trained with the `GeometricOptimizers < 0.10.4` per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained). # hide
 integrator_nn = load(NeuralNetwork, "integrator_parameters.h5", integrator_architecture) # hide
 ics = encoder(sae_nn_cpu)((q = dl.input.q[:, 1:seq_length, 1], p = dl.input.p[:, 1:seq_length, 1])) # hide
 integrate(mtc(integrator_nn), ics; n_points = length(sol.t), prediction_window = seq_length) # hide
@@ -497,7 +497,7 @@ train_integrator_loss2 = train!(integrator_nn2, o_integrator2, dl_integration, i
 ```
 
 ```@setup toda_lattice
-# Provenance: trained with the pre-0.10.4 per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained).
+# Provenance: trained with the `GeometricOptimizers < 0.10.4` per-minibatch `AdamOptimizerWithDecay` schedule (converted from `.jld2`, not retrained).
 integrator_nn2 = load(NeuralNetwork, "integrator_parameters_psd.h5", integrator_architecture2) # hide
 ics = encoder(psd_nn2)((q = dl_cpu.input.q[:, 1:seq_length, 1], p = dl_cpu.input.p[:, 1:seq_length, 1])) # hide
 nothing # hide
