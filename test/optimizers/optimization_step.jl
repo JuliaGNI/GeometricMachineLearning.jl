@@ -5,6 +5,7 @@ import GeometricMachineLearning: NeuralNetwork
 import Random
 
 include("../helpers/eltypes.jl")
+include("../helpers/allocations.jl")
 
 Random.seed!(1234)
 
@@ -53,10 +54,13 @@ end
     end
 end
 
-# A function barrier with concrete argument types, which runs the call once before it measures.
-function allocations(f::F, a::A, b::B, c::C) where {F, A, B, C}
-    f(a, b, c)
-    @allocated f(a, b, c)
+# Minimum of `n` independent warm readings of a stateful optimizer step, each starting from a fresh
+# copy of `(ps, o)` so repeated readings never measure an already-converged state.
+function step_allocations(f::F, ps, o, dp, n::Int = 5) where {F}
+    n >= 1 || throw(ArgumentError("step_allocations requires n >= 1, got $n"))
+    return minimum(1:n) do _
+        min_allocated(1, f, deepcopy(ps), deepcopy(o), dp)
+    end
 end
 
 # The training step is the hot path of `train!`. It is inferred, and on a Euclidean layer it allocates
@@ -67,7 +71,7 @@ end
         dp = NetworkParameters((L1 = (W = rand(T, 3, 3), b = rand(T, 3)),))
         o = TrainingOptimizer(ps; algorithm)
         @inferred optimization_step!(ps, o, dp)
-        @test allocations(optimization_step!, ps, o, dp) == 0
+        @test step_allocations(optimization_step!, ps, o, dp) == 0
         @test eltype(ps.L1.W) === eltype(ps.L1.b) === T
 
         ps = NetworkParameters((L1 = (W = rand(T, 3, 3), b = rand(T, 3)),
@@ -78,5 +82,8 @@ end
         @inferred optimization_step!(ps, o, dp)
         @test ps.L2.Y isa StiefelManifold{T}
     end
-    @test allocations((a, b, c) -> collect(a), 1:3, 1, 1) > 0
+    @test step_allocations((a, b, c) -> collect(a), 1:3, 1, 1) > 0
+    @test min_allocated(collect, 1:3) > 0
+    @test_throws r"^ArgumentError: step_allocations requires n >= 1, got 0$" step_allocations(
+        (a, b, c) -> nothing, 1, 1, 1, 0)
 end
