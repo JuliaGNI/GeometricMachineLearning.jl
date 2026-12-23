@@ -12,6 +12,7 @@ using Test
 import Random
 
 include("../helpers/eltypes.jl")
+include("../helpers/allocations.jl")
 
 const PASSES = 1000
 const TOLERANCE = 1024
@@ -39,12 +40,17 @@ function reference_output(d::MultiHeadAttention, x::AbstractArray{T, 3}, ps, hea
     x + vcat(head_outputs...)::eltype(head_outputs)
 end
 
-# The bytes that `k` calls of `f(d, x, ps)` allocate, after one call that compiles it.
-function allocations(f::F, d, x, ps, k::Integer) where {F}
-    f(d, x, ps)
-    @allocated for _ in 1:k
-        f(d, x, ps)
+# Run `k` calls of `f(d, x, ps)` behind one callable so `min_allocated` warms and measures
+# `k`-pass batches without closure boxing.
+struct Repeated{F}
+    f::F
+    k::Int
+end
+function (r::Repeated)(d, x, ps)
+    for _ in 1:r.k
+        r.f(d, x, ps)
     end
+    return nothing
 end
 
 forward(d, x, ps) = d(x, ps)
@@ -67,8 +73,8 @@ end
     @test reference(d, x, ps) == forward(d, x, ps)
     @test eltype(forward(d, x, ps)) === T
 
-    literal = allocations(reference, d, x, ps, PASSES)
-    measured = allocations(forward, d, x, ps, PASSES)
+    literal = min_allocated(Repeated(reference, PASSES), d, x, ps)
+    measured = min_allocated(Repeated(forward, PASSES), d, x, ps)
     @test literal > 0
-    @test abs(measured - literal) ≤ TOLERANCE
+    @test n_independent(measured, literal; tolerance = TOLERANCE)
 end

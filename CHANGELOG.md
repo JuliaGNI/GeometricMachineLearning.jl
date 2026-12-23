@@ -17,6 +17,17 @@ breaking release).
 
 ### Changed
 
+- **Allocation assertions across the test suite read through shared `min_allocated` and
+  `n_independent` helpers in `test/helpers/allocations.jl`.** `min_allocated(f, args...; kw...)`
+  warms the call once and takes the minimum of 5 readings (or a positional `n`) behind a function
+  barrier, and `n_independent(a, b; tolerance = 4096)` compares two figures under an inclusive
+  tolerance. All allocation checks in `test/layers/bilinear_and_low_rank_stiefel.jl`,
+  `test/layers/multi_head_attention_allocation.jl`, `test/optimizers/optimization_step.jl` (with
+  fresh per-reading parameter and optimizer copies for stateful `optimization_step!` calls) and
+  `test/parametric.jl` (with unit tests for `min_allocated` and `n_independent`) use the shared
+  helpers, leaving no `@allocated` or `@allocations` call in `test/` outside
+  `test/helpers/allocations.jl`. Known issue K48 stays open. No source files change.
+
 - **`train!` passes the 1-based epoch index to `GeometricOptimizers.optimization_step!` on every
   minibatch of an epoch, so `DecayingStatic` and `AdamOptimizerWithDecay(n_epochs)` advance once per
   epoch rather than once per minibatch.** A subsequent `train!` call on the same optimizer resumes
