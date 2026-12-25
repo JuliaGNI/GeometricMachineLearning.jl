@@ -11,9 +11,12 @@
 #   stage       staged   range
 #   changelog   —        BLOCKS   a change of src/, ext/ or Project.toml needs an entry; `changelog`
 #   tense       WARNS    BLOCKS   an added line that dates a text; see `tense`
+#   format      —        BLOCKS   a .jl file that the diff adds or changes is formatted; `format`
 #
-# Exit 1 when a stage that blocks fails, 2 for a call that names no diff, else 0. Neither stage
-# reads the working tree: each reads the files of the commit, or of the index for `staged`.
+# The pre-commit hook checks the formatting of the staged files in a stage of its own, so `staged`
+# runs no `format` stage. Exit 1 when a stage that blocks fails, 2 for a call that names no diff,
+# else 0. No stage reads the working tree: each reads the files of the commit, or of the index for
+# `staged`.
 #
 # Included rather than run as the program file, this file defines its functions and runs nothing.
 
@@ -110,8 +113,67 @@ end
 "The directories whose change needs a CHANGELOG entry; `Project.toml` outside `[compat]` too."
 const CODE = ("src/", "ext/")
 
+"Recognised fragment section suffixes for package repositories."
+const SECTION_SUFFIXES = (".breaking.md", ".feature.md", ".fix.md", ".changed.md")
+
 "Whether `line` is the heading of a released section, such as `## [0.15.5] — 2026-11-17`."
 released(line) = occursin(r"^##\s+\[?v?\d+\.\d+", line)
+
+"Whether `path` is a top-level `changelog.d/*.md` fragment other than `README.md`."
+function is_fragment_path(path)
+    occursin(r"^changelog\.d/[^/]+\.md$", path) && path != "changelog.d/README.md"
+end
+
+"Whether `path` is a valid fragment name (`pkg` requires a non-blank stem before one of `SECTION_SUFFIXES`)."
+function valid_fragment_name(path, pkg::Bool)
+    is_fragment_path(path) || return false
+    pkg || return true
+    name = basename(path)
+    return any(
+        s -> endswith(name, s) && !isempty(strip(chop(name; tail = length(s)))),
+        SECTION_SUFFIXES)
+end
+
+"Whether `text` is a `Project.toml` naming a package; fails closed (`true`) on invalid UTF-8 or TOML."
+function has_package_name(text)
+    text === nothing && return false
+    isvalid(text) || return true
+    parsed = TOML.tryparse(text)
+    parsed isa TOML.ParserError && return true
+    name = get(parsed, "name", nothing)
+    return name isa AbstractString && !isempty(strip(name))
+end
+
+"Whether the repository of `d` has a `Project.toml` naming a package."
+function is_package(d::Diff)
+    has_package_name(show_new(d, "Project.toml")) ||
+        has_package_name(show_base(d, "Project.toml"))
+end
+
+"Whether the base commit of `d` contains any file under `changelog.d/`."
+function has_changelog_dir(d::Diff)
+    d.base === nothing && return false
+    out = git("ls-tree", "-r", "--name-only", d.base, "--", "changelog.d/")
+    return out !== nothing && !isempty(strip(out))
+end
+
+"Whether `d` bumps `version` in `Project.toml` to a strictly higher `VersionNumber`."
+function version_bumped(d::Diff)
+    old, new = show_base(d, "Project.toml"), show_new(d, "Project.toml")
+    (old === nothing || new === nothing) && return false
+    a, b = TOML.tryparse(old), TOML.tryparse(new)
+    (a isa TOML.ParserError || b isa TOML.ParserError) && return false
+    va, vb = get(a, "version", nothing), get(b, "version", nothing)
+    (va isa AbstractString && vb isa AbstractString) || return false
+    na, nb = tryparse(VersionNumber, va), tryparse(VersionNumber, vb)
+    return na !== nothing && nb !== nothing && nb > na
+end
+
+"Whether `pairs` deletes at least one fragment under `changelog.d/`."
+deletes_fragments(pairs) = any(((s, p),) -> s == "D" && is_fragment_path(p), pairs)
+
+"Whether `pairs` touches any file under `CODE`."
+touches_code(pairs) = any(((_, p),) -> any(c -> startswith(p, c), CODE), pairs)
 
 """
 Whether `Project.toml` changes in the range `d` outside its `[compat]` table: a file added or
@@ -142,18 +204,19 @@ function needs_entry(d::Diff, pairs)
 end
 
 """
-Whether the range `d` records its change: it adds a fragment `changelog.d/<name>.md` other than
-`README.md`; it adds a line that is not blank to `CHANGELOG.md` in a section whose heading is no
-released heading of the base, such as `## [Unreleased]` or the heading that a release adds; or a
-commit of the range has the trailer `Changelog: none`. A line of the preamble above the first
-`## ` heading, and an edit of a released section, records nothing.
+Whether the range `d` records its change: it adds a valid fragment under `changelog.d/`; it adds a
+line that is not blank to `CHANGELOG.md` in a section whose heading is no released heading of the
+base (allowed only when the base has no `changelog.d/`, or on a release commit); or a commit of
+the range has the trailer `Changelog: none`. A line of the preamble above the first `## ` heading,
+and an edit of a released section, records nothing.
 """
 function recorded(d::Diff, pairs, added)
-    any(
-        ((s, p),) -> s == "A" && occursin(r"^changelog\.d/[^/]+\.md$", p) &&
-                     p != "changelog.d/README.md",
-        pairs) && return true
-    ranges = get(added, "CHANGELOG.md", UnitRange{Int}[])
+    pkg = is_package(d)
+    any(((s, p),) -> s == "A" && valid_fragment_name(p, pkg), pairs) && return true
+    allow_changelog = !has_changelog_dir(d) ||
+                      (version_bumped(d) && deletes_fragments(pairs))
+    ranges = allow_changelog ? get(added, "CHANGELOG.md", UnitRange{Int}[]) :
+             UnitRange{Int}[]
     if !isempty(ranges)
         text = show_new(d, "CHANGELOG.md")
         old = show_base(d, "CHANGELOG.md")
@@ -172,15 +235,21 @@ function recorded(d::Diff, pairs, added)
             !isempty(strip(lines[i])) && h !== nothing && h ∉ done && return true
         end
     end
-    trailers = git("log", "--format=%(trailers:key=Changelog,valueonly)", "$(d.base)..$(d.head)")
+    trailers = git(
+        "log", "--no-show-signature", "--format=%(trailers:key=Changelog,valueonly)",
+        "$(d.base)..$(d.head)")
     trailers === nothing && return false
     return any(l -> lowercase(strip(l)) == "none", split(trailers, '\n'))
 end
 
 """
-Stage `changelog`, for a range. A change below `src/` or `ext/`, or of `Project.toml` outside
-`[compat]` (`project_changed`), needs a CHANGELOG entry in the same range (`recorded`). A change
-of the tests, the docs or the CI alone needs none. Returns whether the stage passes.
+Stage `changelog`, for a range. In a repository with `changelog.d/`, refuses direct edits to
+`CHANGELOG.md` except on release commits (version bump and deleted fragments) or rollup commits
+(deleted fragments with no `src/` or `ext/` change), and requires recognised section suffixes for
+added fragments when `Project.toml` names a package. A change below `src/` or `ext/`, or of
+`Project.toml` outside `[compat]` (`project_changed`), needs a CHANGELOG entry in the same range
+(`recorded`). A change of the tests, the docs or the CI alone needs none. Returns whether the
+stage passes.
 """
 function changelog(d::Diff)
     pairs = changed(d)
@@ -188,6 +257,33 @@ function changelog(d::Diff)
     if pairs === nothing || added === nothing
         println("$(RED)changelog: FAILED$(NC) — git cannot list the changes of $(only(d.args)).")
         return false
+    end
+    has_dir = has_changelog_dir(d)
+    if has_dir && any(((_, p),) -> p == "CHANGELOG.md", pairs)
+        is_release = version_bumped(d) && deletes_fragments(pairs)
+        is_rollup = deletes_fragments(pairs) && !touches_code(pairs)
+        if !(is_release || is_rollup)
+            println(
+                "$(RED)changelog: FAILED$(NC) — direct CHANGELOG.md edit in a repository with changelog.d/.",
+            )
+            println("    Add a fragment under changelog.d/ instead of editing CHANGELOG.md directly;")
+            println("    only release commits (version bump and deleted fragments) and rollup commits")
+            println("    (deleted fragments with no src/ or ext/ change) may edit CHANGELOG.md.")
+            return false
+        end
+    end
+    pkg = is_package(d)
+    if pkg
+        bad = [p
+               for (s, p) in pairs
+               if s == "A" && is_fragment_path(p) && !valid_fragment_name(p, true)]
+        if !isempty(bad)
+            println(
+                "$(RED)changelog: FAILED$(NC) — invalid fragment filename `$(first(bad))` in changelog.d/.",
+            )
+            println("    Package fragments must end with one of: $(join(SECTION_SUFFIXES, ", ")).")
+            return false
+        end
     end
     path = needs_entry(d, pairs)
     if path === nothing
@@ -199,9 +295,18 @@ function changelog(d::Diff)
         return true
     end
     println("$(RED)changelog: FAILED$(NC) — `$path` changes, and the change adds no CHANGELOG entry.")
-    println("    Add a line under `## [Unreleased]` of CHANGELOG.md, or a fragment of changelog.d/")
-    println("    where the repository has one. A change with nothing for a user takes the trailer")
-    println("    `Changelog: none` in a commit message.")
+    if has_dir
+        if pkg
+            println(
+                "    Add a fragment under changelog.d/ ending in $(join(SECTION_SUFFIXES, ", ")).",
+            )
+        else
+            println("    Add a fragment under changelog.d/.")
+        end
+    else
+        println("    Add a line under `## [Unreleased]` of CHANGELOG.md.")
+    end
+    println("    A change with nothing for a user takes the trailer `Changelog: none` in a commit message.")
     return false
 end
 
@@ -362,14 +467,91 @@ function tense(d::Diff; blocking)
     return !blocking
 end
 
+# The stage `format`.
+
+"""
+The `format` function of JuliaFormatter 2.14 or later, the version that the pre-commit hook
+needs, or `nothing` with the reason on stdout. The harness Julia environment comes first in the
+load path, as in the hook; on a CI runner, which has none, the default environment provides it.
+"""
+function formatter()
+    env = get(ENV, "RESEARCH_HARNESS_JULIA",
+        joinpath(homedir(), ".local", "share", "research-harness", "julia"))
+    env in LOAD_PATH || pushfirst!(LOAD_PATH, env)
+    id = Base.identify_package("JuliaFormatter")
+    if id === nothing
+        println("$(RED)format: FAILED$(NC) — JuliaFormatter is in no environment of the load path.")
+        return nothing
+    end
+    package = Base.require(id)
+    version = pkgversion(package)
+    if version === nothing || version < v"2.14"
+        println("$(RED)format: FAILED$(NC) — JuliaFormatter $version is older than 2.14.")
+        return nothing
+    end
+    return package.format
+end
+
+"""
+Stage `format`, for a range. Each `.jl` file that the range adds or changes is formatted to the
+`.JuliaFormatter.toml` of the head commit, as the pre-commit hook checks the staged files. The file
+and the configuration are written from the commit to a temporary directory, at their paths in the
+repository, so the `ignore` patterns of the configuration apply as they do in the repository. A
+file that JuliaFormatter cannot parse, or that git cannot show, is not formatted: its path and the
+reason go to stderr. `showerror` runs in the latest world, so the method of JuliaFormatter's
+parser, which loads at run time, prints the error. Returns whether the stage passes.
+"""
+function format_stage(d::Diff)
+    pairs = changed(d)
+    if pairs === nothing
+        println("$(RED)format: FAILED$(NC) — git cannot list the changes of $(only(d.args)).")
+        return false
+    end
+    files = [p for (s, p) in pairs if s != "D" && endswith(p, ".jl")]
+    if isempty(files)
+        println("$(GREEN)format: no Julia file changes$(NC)")
+        return true
+    end
+    format = formatter()
+    format === nothing && return false
+    bad = mktempdir() do dir
+        config = show_new(d, ".JuliaFormatter.toml")
+        config === nothing || write(joinpath(dir, ".JuliaFormatter.toml"), config)
+        filter(files) do path
+            text = show_new(d, path)
+            if text === nothing
+                println(stderr, path, ": git cannot show the file of ", d.head)
+                return true
+            end
+            file = joinpath(dir, path)
+            mkpath(dirname(file))
+            write(file, text)
+            try
+                !Base.invokelatest(format, file; overwrite = false, throw_on_error = true)
+            catch e
+                println(stderr, path, ": ", Base.invokelatest(sprint, showerror, e))
+                true
+            end
+        end
+    end
+    if isempty(bad)
+        println("$(GREEN)format: ok$(NC)")
+        return true
+    end
+    println("$(RED)format: FAILED$(NC) — run JuliaFormatter over these files, then commit them:")
+    println(indent(bad))
+    return false
+end
+
 "The stages of the staged diff, for the pre-commit hook: the tense lint, as a warning."
 staged_stages() = tense(staged_diff(); blocking = false)
 
-"The stages of the range `base...head`, for CI: the changelog check and the tense lint."
+"The stages of the range `base...head`, for CI: changelog, tense and format."
 function range_stages(base, head)
     d = range_diff(base, head)
     ok = changelog(d)
     ok &= tense(d; blocking = true)
+    ok &= format_stage(d)
     return ok
 end
 

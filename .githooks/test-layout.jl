@@ -1,11 +1,17 @@
 # Parse the test layout of a Julia repository, and check it against the test convention.
 #
 #   julia --startup-file=no test-layout.jl --check <repository> ...
+#   julia --startup-file=no test-layout.jl --check-order <repository> ...
 #
 # `--check` prints one line per violation, `<repository>: [<rule>] <what>`, and exits 1 if there
 # is any; a repository in form prints nothing and exits 0. The rule tags are the decisions D1–D10
 # of the convention, and `using`, `seed`, `label`, `compat` and `ci-groups` for the rules that have
 # no number.
+#
+# `--check-order` is an opt-in advisory check (not included in `--check`) that verifies entries
+# within each group are sorted in standard UTF-8 code point order (`<=`) by normalised
+# forward-slash relative path, emitting `<repository>: [order] ...` lines and exiting 1 if any
+# group is unsorted. `--check` and `--check-order` may be combined.
 #
 # runtests.jl has one of two forms. The serial form is `using SafeTestsets`, GROUPS, and one
 # `if "<group>" in GROUPS` of `@safetestset` lines per group. The parallel form, `using
@@ -23,7 +29,7 @@
 # prints the required checks that they give.
 #
 # Two rules are not checked here, because no layout shows them: D6, the 60 s budget of a `core`
-# file, cold, and the JET half of D4, `test/quality/jet.jl` where the package has a hot or kernel
+# file, cold, and the JET part of D4, `test/quality/jet.jl` where the package has a hot or kernel
 # path. `run-tests.jl <repository> core` reports D6.
 #
 # The rule `compat` keeps the bounds in one place: the [compat] table of test/Project.toml or
@@ -163,19 +169,20 @@ function tests_lines(file)
         is_def(Expr(s), :TESTS) || continue
         table = kids(kids(s)[1])[2]
         # the line of the label: a pair's own range starts at the line break before it
-        return [JS.source_line(first(kids(f))) for g in kids(table)
+        return [JS.source_line(JS.is_infix_op_call(f) ? first(kids(f)) : kids(f)[2])
+                for g in kids(table)
                 for f in kids(last(kids(g)))]
     end
     return Int[]
 end
 
 const GROUP_NAMES = ("core", "slow", "doctests", "metal", "cuda", "broken")
-# the groups that an empty ARGS runs where test/ci-groups.toml does not list them
+# the groups that an empty selection runs where test/ci-groups.toml does not list them
 const DEFAULT_GROUPS = ["core", "slow"]
 # the groups that run outside the CI test jobs, so a group file names none of them
 const OWN_JOB_GROUPS = ("doctests", "metal", "cuda", "broken")
 # a group of test/ci-groups.toml, as it ends a job name
-const CI_GROUP_NAME = r"^[a-z][a-z0-9]*$"
+const CI_GROUP_NAME = r"^[a-z][a-z0-9]*\z"
 # an extra workflow of test/ci-groups.toml, and the installed ones it may not name, in lower case
 # because APFS finds `ci.yml` as CI.yml
 const CI_WORKFLOW_NAME = r"^[A-Za-z0-9_-]+\.yml$"
@@ -184,6 +191,17 @@ const GATE = r"\b(ARGS|ENV)\b"
 const ISSUE = r"#\d+|issues/\d+"
 # the top-level directories of test/ that mirror no directory of src/
 const OWN_DIRS = ("quality", "helpers", "integration", "verification", "devices")
+const EXPLICIT_IMPORTS_CHECKS = (
+    :check_no_implicit_imports,
+    :check_no_stale_explicit_imports,
+    :check_all_explicit_imports_via_owners,
+    :check_all_explicit_imports_are_public,
+    :check_all_qualified_accesses_via_owners,
+    :check_all_qualified_accesses_are_public,
+    :check_no_self_qualified_accesses)
+const PUBLIC_CHECKS = (
+    :all_explicit_imports_are_public,
+    :all_qualified_accesses_are_public)
 
 function group_of(cond)
     cond isa Expr && cond.head === :call && length(cond.args) == 3 &&
@@ -302,7 +320,7 @@ end
 The groups of `test/ci-groups.toml`, which CI runs as one job each, and the reasons the file is not
 in form. `groups` is `nothing` where the file is absent, or where it gives no list of names.
 
-The file is `groups = [...]`, the groups that an empty `ARGS` runs: `core`, `slow` and the
+The file is `groups = [...]`, the groups that an empty selection runs: `core`, `slow` and the
 repository's own groups, each a name of lower-case letters and digits, and none of the groups that
 run outside the CI test jobs. An optional `workflows = [...]` names extra workflow files of
 `.github/workflows/`, such as `Metal.yml`, whose jobs are required checks too (`ci_workflows`).
@@ -324,7 +342,7 @@ function ci_groups(repo)
     gs = get(toml, "groups", nothing)
     gs isa Vector && !isempty(gs) && all(g -> g isa String, gs) ||
         return (nothing, ["test/ci-groups.toml has no `groups` list of names"])
-    gs = Vector{String}(gs)
+    gs = Vector{String}(gs)::Vector{String}
     problems = String[]
     for k in sort!(collect(setdiff(keys(toml), ["groups", "workflows", "split", "once"])))
         push!(problems,
@@ -370,7 +388,7 @@ function ci_workflows(repo, toml)
         isfile(joinpath(repo, ".github", "workflows", w)) ||
             push!(problems, "workflow \"$w\" of test/ci-groups.toml is not in .github/workflows/")
     end
-    return (Vector{String}(ws), problems)
+    return (Vector{String}(ws)::Vector{String}, problems)
 end
 
 """
@@ -396,7 +414,7 @@ function ci_once(toml, groups)
         count(==(g), once) > 1 &&
             push!(problems, "group \"$g\" is in `once` of test/ci-groups.toml more than once")
     end
-    return (Vector{String}(once), problems)
+    return (Vector{String}(once)::Vector{String}, problems)
 end
 
 """
@@ -418,7 +436,7 @@ function ci_options(repo)
     return (split, isempty(problems) ? once : String[])
 end
 
-"The groups that an empty `ARGS` runs in `repo`, outside the platform groups."
+"The groups that an empty selection runs in `repo`, outside the platform groups."
 default_groups(repo) = something(first(ci_groups(repo)), DEFAULT_GROUPS)
 
 "The group names that `repo` may use: the convention's, and those of its `test/ci-groups.toml`."
@@ -540,6 +558,82 @@ end
 function is_device_skip(m)
     callee(m) === Symbol("@test_skip") &&
         m.args[3:end] in ([:(Metal.functional())], [:(CUDA.functional())])
+end
+
+"Whether `ex` is a `@test_broken` call or a `@test` call with `broken =` set."
+function is_broken_test(ex)
+    ex isa Expr && ex.head === :macrocall || return false
+    name = callee(ex)
+    name === Symbol("@test_broken") && return true
+    name === Symbol("@test") && any(a -> is_mark(a, :broken), ex.args[3:end]) && return true
+    return false
+end
+
+"Standalone ExplicitImports `check_*` calls in `ex` outside a broken-test macro."
+function bare_ei_checks(ex, out = Symbol[])
+    ex isa Expr || return out
+    is_broken_test(ex) && return out
+    (ex.head === :call || is_broadcast(ex)) &&
+        callee(ex) in EXPLICIT_IMPORTS_CHECKS && push!(out, callee(ex))
+    foreach(a -> bare_ei_checks(a, out), ex.args)
+    return out
+end
+
+"Whether `ast` imports or calls ExplicitImports."
+function uses_explicit_imports(ast)
+    any(ex -> mentions(ex, :ExplicitImports),
+        collect_exprs(ex -> ex.head in (:using, :import), ast)) ||
+        !isempty(calls_to((:test_explicit_imports, EXPLICIT_IMPORTS_CHECKS...), ast))
+end
+
+"Check the D4 ExplicitImports rules on `test/quality/aqua.jl` and `test/quality/explicit_imports.jl`."
+function explicit_imports_violations(v, repo, L, q, testproj)
+    aqua = q("aqua.jl")
+    if isfile(aqua)
+        ast = parsefile(aqua)
+        ast !== nothing && uses_explicit_imports(ast) &&
+            v("D4", "test/quality/aqua.jl runs ExplicitImports; move it to test/quality/explicit_imports.jl")
+    end
+    ei = q("explicit_imports.jl")
+    isfile(ei) || (v("D4", "test/quality/explicit_imports.jl does not exist"); return)
+    expected_group = "quality" in default_groups(repo) ? "quality" : "core"
+    for e in filter(e -> e.path == ei, L.entries)
+        e.group == expected_group ||
+            v("D4",
+                "test/quality/explicit_imports.jl is in group \"$(something(e.group, "none"))\", not \"$expected_group\"")
+    end
+    if isfile(testproj)
+        tp = TOML.parsefile(testproj)
+        haskey(get(tp, "deps", Dict()), "ExplicitImports") ||
+            v("D4",
+                "test/quality/explicit_imports.jl exists and test/Project.toml does not list ExplicitImports in [deps]")
+    end
+    ast = parsefile(ei)
+    ast === nothing && return
+    tei_calls = calls_to((:test_explicit_imports,), ast)
+    isempty(tei_calls) &&
+        v("D4", "test/quality/explicit_imports.jl does not call `test_explicit_imports`")
+    disabled = Symbol[]
+    for call in tei_calls
+        args = is_broadcast(call) ? call.args[2].args : call.args[2:end]
+        for arg in args
+            kws = arg isa Expr && arg.head === :parameters ? arg.args : (arg,)
+            for kw in kws
+                if kw isa Expr && kw.head in (:kw, :(=)) && length(kw.args) == 2 &&
+                   kw.args[1] in PUBLIC_CHECKS && kw.args[2] === false
+                    push!(disabled, kw.args[1])
+                end
+            end
+        end
+    end
+    for kw in unique(disabled)
+        v("D4",
+            "test/quality/explicit_imports.jl disables `$kw = false`; pass an `ignore` list instead")
+    end
+    for c in unique(bare_ei_checks(ast))
+        v("D4",
+            "test/quality/explicit_imports.jl calls `$c` directly; use `test_explicit_imports` instead")
+    end
 end
 
 """
@@ -804,6 +898,7 @@ function violations(repo)
     # D4, D9: the quality files
     q(f) = normpath(joinpath(t, "quality", f))
     isfile(q("aqua.jl")) || v("D4", "test/quality/aqua.jl does not exist")
+    explicit_imports_violations(v, repo, L, q, testproj)
     src = joinpath(repo, "src")
     docs = vcat(files_in(src, ".jl"), files_in(joinpath(repo, "docs", "src"), ".md"))
     if any(f -> occursin("jldoctest", read(f, String)), docs) && !isfile(q("doctests.jl"))
@@ -860,14 +955,91 @@ function violations(repo)
     return out
 end
 
+"Normalise path separators in a relative path to forward slashes (`a/b.jl`)."
+normrel(p) = replace(p, '\\' => '/')
+
+"""
+    order_violations(repo) -> Vector{String}
+
+Advisory alphabetical ordering check for `repo`. Within each group of `TESTS` (parallel form)
+and each `if "<group>" in GROUPS` block (serial form), entries must be sorted in standard UTF-8
+code point order (`<=`) by normalised forward-slash relative path (`a/b.jl`). Each group is
+checked independently; groups with 0 or 1 entries are always sorted, and duplicate paths are
+ignored here (they are already caught by D8). Returns one `"<repo>: [order] ..."` line per
+out-of-order entry.
+"""
+function order_violations(repo)
+    out = String[]
+    name = splitpath(normpath(repo))[end]
+    t = joinpath(repo, "test")
+    L = layout(repo)
+    seen_groups = String[]
+    by_group = Dict{String, Vector{String}}()
+    for e in L.entries
+        e.group === nothing && continue
+        if !haskey(by_group, e.group)
+            push!(seen_groups, e.group)
+            by_group[e.group] = String[]
+        end
+        push!(by_group[e.group], normrel(relpath(e.path, t)))
+    end
+    for g in seen_groups
+        paths = by_group[g]
+        for i in 2:length(paths)
+            if !(paths[i - 1] <= paths[i])
+                push!(out,
+                    "$name: [order] group \"$g\": $(paths[i]) is out of order after $(paths[i - 1])")
+            end
+        end
+    end
+    return out
+end
+
+"""
+    parse_cli(args) -> (; check::Bool, check_order::Bool, repos::Vector{String})
+
+Parse command-line options for `test-layout.jl`. Accepts `--check`, `--check-order`, and `--`,
+requiring at least one check flag and at least one repository path; unknown options raise
+`ArgumentError`.
+"""
+function parse_cli(args)
+    check = false
+    check_order = false
+    repos = String[]
+    after_dd = false
+    for a in args
+        if !after_dd && a == "--"
+            after_dd = true
+        elseif !after_dd && a == "--check"
+            check = true
+        elseif !after_dd && a == "--check-order"
+            check_order = true
+        elseif !after_dd && startswith(a, "-")
+            throw(ArgumentError("unknown option: $a"))
+        else
+            push!(repos, a)
+        end
+    end
+    (check || check_order) && !isempty(repos) ||
+        throw(ArgumentError("expected --check and/or --check-order followed by <repository> ..."))
+    return (; check, check_order, repos)
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    if length(ARGS) < 2 || ARGS[1] != "--check"
-        println(stderr, "usage: julia --startup-file=no test-layout.jl --check <repository> ...")
+    opts = try
+        parse_cli(ARGS)
+    catch e
+        e isa ArgumentError || rethrow()
+        println(stderr,
+            "usage: julia --startup-file=no test-layout.jl [--check] [--check-order] <repository> ...")
         exit(2)
     end
     # print each repository as it is checked
-    found = sum(ARGS[2:end]) do r
-        vs = violations(abspath(r))
+    found = sum(opts.repos) do r
+        path = abspath(r)
+        vs = String[]
+        opts.check && append!(vs, violations(path))
+        opts.check_order && append!(vs, order_violations(path))
         foreach(println, vs)
         length(vs)
     end

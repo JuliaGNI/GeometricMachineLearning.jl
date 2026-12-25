@@ -77,7 +77,8 @@ jobs:
                   ):
                       raise SystemExit(f"{path}: `groups` is not a list of distinct group names: {groups!r}")
                   # `split = false` runs all groups of an entry in one job; `once` names the groups
-                  # that a pull request and a push to a branch run on Ubuntu with `1` alone.
+                  # that a pull request, a merge group and a push to a branch run on Ubuntu with `1`
+                  # alone.
                   split, once = data.get("split", True), data.get("once", [])
                   if not isinstance(split, bool):
                       raise SystemExit(f"{path}: `split` is not true or false")
@@ -90,12 +91,15 @@ jobs:
                   # macOS and Windows would run no group, or with `split = false` every group.
                   if len(once) == len(groups):
                       raise SystemExit(f"{path}: `once` holds every group of `groups`")
-                  # A pull request and a push to a branch are short: macOS and Windows on `1` alone,
-                  # and the groups of `once` on Ubuntu with `1` alone. A tag, the schedule, a run by
-                  # hand and every other event run every group on `min` and `1`, so a new trigger
-                  # never runs less.
+                  # A pull request, a merge group and a push to a branch are short: macOS and
+                  # Windows on `1` alone, and the groups of `once` on Ubuntu with `1` alone. A tag,
+                  # the schedule, a run by hand and every other event run every group on `min` and
+                  # `1`, so a new trigger never runs less.
                   event, ref = os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"]
-                  short = event == "pull_request" or (event == "push" and ref.startswith("refs/heads/"))
+                  short = (
+                      event in ("pull_request", "merge_group")
+                      or (event == "push" and ref.startswith("refs/heads/"))
+                  )
 
                   def rows(entries):
                       found = []

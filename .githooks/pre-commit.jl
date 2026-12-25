@@ -31,11 +31,15 @@ indent(lines) = join(("    " * l for l in lines), "\n")
 """
 The paths that `git diff --cached --name-only` lists with `args`, or `nothing` when git fails.
 An empty list from a git that failed would read as "nothing staged" and pass every commit, so
-the caller refuses on `nothing`.
+the caller refuses on `nothing`. Runs without `GIT_GLOB_PATHSPECS`, `GIT_LITERAL_PATHSPECS` and
+`GIT_NOGLOB_PATHSPECS`, so pathspecs such as `*.jl` match files below the repository's root.
 """
 function staged(args...)
     out = IOBuffer()
-    p = run(pipeline(ignorestatus(`git diff --cached --name-only -z $args`); stdout = out))
+    cmd = addenv(`git diff --cached --name-only -z $args`,
+        "GIT_GLOB_PATHSPECS" => nothing, "GIT_LITERAL_PATHSPECS" => nothing,
+        "GIT_NOGLOB_PATHSPECS" => nothing)
+    p = run(pipeline(ignorestatus(cmd); stdout = out))
     success(p) || return nothing
     return filter(!isempty, split(String(take!(out)), '\0'))
 end
