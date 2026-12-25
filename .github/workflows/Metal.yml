@@ -28,10 +28,11 @@ on:
             - main
         tags: ["*"]
     pull_request:
+    merge_group:
     workflow_dispatch:
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
     cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
 
 jobs:
