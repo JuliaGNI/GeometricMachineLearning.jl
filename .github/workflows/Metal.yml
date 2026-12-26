@@ -55,8 +55,9 @@ jobs:
                     - macos-15
         steps:
             - uses: actions/checkout@v7
-            # As in `test` of CI.yml: `min` runs no later step where it resolves to the release that
-            # `1` runs. The job still succeeds, because its name is a required check.
+            # As in `test` of CI.yml: where `min` resolves to the release that `1` runs, it skips the
+            # cache, build, check and test steps. The job still succeeds, because its name is a
+            # required check.
             - id: latest
               if: matrix.version == 'min'
               uses: julia-actions/setup-julia@v3
