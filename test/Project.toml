@@ -33,7 +33,7 @@ GeometricMachineLearning = {path = ".."}
 # gives the persistent-tasks subprocess the versions the tests load, and 0.8.18 passes where the
 # manifest lists a weak dependency that is not installed.
 Aqua = "0.8.18"
-ChainRulesTestUtils = "1"
+ChainRulesTestUtils = "1.13.1"
 Documenter = "1"
 # A tight lower bound. `test/quality/explicit_imports.jl` uses `test_explicit_imports` keyword
 # switches read from 1.15; a wider bound would be a guess about earlier ones.
