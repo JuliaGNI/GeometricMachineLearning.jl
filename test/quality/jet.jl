@@ -38,7 +38,7 @@ end
 const A3{T} = Array{T, 3}
 
 @testset "JET" begin
-    if isdefined(JET, :JET_AVAILABLE) ? JET.JET_AVAILABLE : JET.JET_LOADABLE
+    if JET.JET_AVAILABLE
         # src/kernels/tensor_tensor_mul.jl and the two transposed products
         for T in (Float16, Float32, Float64)
             @test isempty(JET.get_reports(JET.report_opt(GML.tensor_tensor_mul!,
