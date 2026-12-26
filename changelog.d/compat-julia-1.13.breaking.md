@@ -1,0 +1,1 @@
+- **The package needs Julia 1.13 or later** (`[compat] julia = "1.13"`, was `"1.12"`). GeometricOptimizers, on which this package builds, moves to the same floor. On Julia 1.12 the resolver keeps the releases up to 0.10.3. Nothing under `src/` or `ext/` changes.
