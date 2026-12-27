@@ -85,6 +85,7 @@ function compute_output_of_mha(d::MultiHeadAttention{M, M}, x::AbstractMatrix{T}
         M, T}
     dim = size(x, 1)
     @assert dim == M
+    @assert length(ps.PQ) == d.n_heads
 
     n_heads = Val(length(ps.PQ))
     head_keys = _head_keys(n_heads)
@@ -104,6 +105,7 @@ function compute_output_of_mha(
             T, 3}, ps::NamedTuple) where {M, T}
     dim = size(x, 1)
     @assert dim == M
+    @assert length(ps.PQ) == d.n_heads
 
     # the result of a single head attention block, one per head
     n_heads = Val(length(ps.PQ))

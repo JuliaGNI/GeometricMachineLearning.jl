@@ -39,3 +39,19 @@ mha_parameters(d, T) = GML.params(NeuralNetwork(
     @test (@inferred d(x_matrix, ps)) isa Matrix{T}
     @test (@inferred d(x_tensor, ps)) isa Array{T, 3}
 end
+
+@testset "compute_output_of_mha rejects mismatched parameter head counts" begin
+    d2 = MultiHeadAttention(8, 2)
+    d4 = MultiHeadAttention(8, 4)
+    ps2 = mha_parameters(d2, Float64)
+    ps4 = mha_parameters(d4, Float64)
+    x_matrix = ones(Float64, 8, 3)
+    x_tensor = ones(Float64, 8, 3, 2)
+    re = r"^AssertionError: length\(ps\.PQ\) == d\.n_heads$"
+
+    for (d, ps) in ((d4, ps2), (d2, ps4)), x in (x_matrix, x_tensor)
+
+        @test_throws re GML.compute_output_of_mha(d, x, ps)
+        @test_throws re d(x, ps)
+    end
+end
