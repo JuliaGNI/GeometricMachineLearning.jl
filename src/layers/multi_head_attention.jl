@@ -120,8 +120,8 @@ function compute_output_of_mha(
 
     # One variadic `vcat` over all heads, not one per head. Two things constrain this: a
     # preallocated output cannot be written into, because Zygote does not differentiate
-    # `setindex!`; and `reduce(vcat, …)` takes its linear path only for vectors and matrices, so on
-    # a 3-tensor it folds pairwise and stays quadratic.
+    # `setindex!`; and `reduce(vcat, …)` over a tuple folds pairwise, which is quadratic in the
+    # number of heads.
     vcat(head_outputs...)
 end
 
