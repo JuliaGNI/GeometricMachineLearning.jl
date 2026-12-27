@@ -50,8 +50,9 @@ end
 # `[I S; O I]` of `LinearLayerQ` (Formal's `upperShear`) and the matrix `[I O; S I]` of
 # `LinearLayerP` (`lowerShear`) are symplectic. A layer is linear, so its value at the identity is
 # its matrix. The symmetry of the weight is the claims' only hypothesis: a layer given a dense
-# weight that is not symmetric fails them. The kernels of `SymmetricMatrix` do not compile for a
-# `Rational`; the weights are small multiples of 1/4, so every operation is exact in `Float64`.
+# weight that is not symmetric fails them. The constructor of `SymmetricMatrix` from a dense matrix
+# does not work for a `Rational`; the weights are small multiples of 1/4, so every operation is
+# exact in `Float64`.
 const CLAIM_T = Float64
 const CLAIM_SYMMETRIC = CLAIM_T[2 1; 1 -3] / 4
 const CLAIM_NOT_SYMMETRIC = CLAIM_T[2 1; 5 -3] / 4
