@@ -23,7 +23,7 @@ const rrule = GML.ChainRulesCore.rrule
 # This uses internals of KernelAbstractions (`launch_config`, `mkcontext`, `blocks`, `Kernel.f`).
 # These lines filter with `JET.AnyFrameModule(GML)`, so that a dispatch in a function that the
 # kernel body calls counts.
-# One kind of dispatch stays unseen, `KNOWN_ISSUES.md` K3: a type-unstable argument of a kernel
+# One kind of dispatch stays unseen (issue #433): a type-unstable argument of a kernel
 # launch, because its dispatch sits in KernelAbstractions' frames. JET never reports a dynamic
 # dispatch in a kernel's own frame, and a barrier on a value inside a kernel body is reported.
 function kernel_body_reports(kernel, ndrange, args...)
