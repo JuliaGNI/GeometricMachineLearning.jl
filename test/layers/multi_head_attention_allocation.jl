@@ -19,17 +19,17 @@ const TOLERANCE = 1024
 
 function reference_output(d::MultiHeadAttention, x::AbstractMatrix{T}, ps, head_keys) where {T}
     dim = size(x, 1)
-    head_outputs = map(1:(d.n_heads)) do i
+    head_outputs = ntuple(Val(length(head_keys))) do i
         key = head_keys[i]
         _mul(ps.PV[key]', x) *
         d.activation(_mul(ps.PQ[key]', x)' * _mul(ps.PK[key]', x) / T(sqrt(dim)))
     end
-    x + reduce(vcat, head_outputs)
+    x + vcat(head_outputs...)
 end
 
 function reference_output(d::MultiHeadAttention, x::AbstractArray{T, 3}, ps, head_keys) where {T}
     dim = size(x, 1)
-    head_outputs = map(1:(d.n_heads)) do i
+    head_outputs = ntuple(Val(length(head_keys))) do i
         key = head_keys[i]
         Q_tensor = _mul(ps.PQ[key]', x)
         K_tensor = _mul(ps.PK[key]', x)
@@ -37,7 +37,7 @@ function reference_output(d::MultiHeadAttention, x::AbstractArray{T, 3}, ps, hea
         QK_tensor = tensor_transpose_tensor_mul(Q_tensor, K_tensor)
         tensor_tensor_mul(V_tensor, d.activation(QK_tensor / T(sqrt(dim))))
     end
-    x + vcat(head_outputs...)::eltype(head_outputs)
+    x + vcat(head_outputs...)
 end
 
 # Run `k` calls of `f(d, x, ps)` behind one callable so `min_allocated` warms and measures

@@ -78,23 +78,24 @@ end
 end
 
 # The forward methods find the projections of head `i` by the name `head_i`, whatever the order of
-# the fields of `ps.PQ`, `ps.PK` and `ps.PV`.
+# the fields of `ps.PQ`, `ps.PK` and `ps.PV`. The head outputs are an `ntuple` over the number of
+# heads that the type of `ps` holds, and not a `map` over a range: the compiler can give up on the
+# element type of that `map`, and the forward pass then infers as `Any`.
 function compute_output_of_mha(d::MultiHeadAttention{M, M}, x::AbstractMatrix{T}, ps::NamedTuple) where {
         M, T}
     dim = size(x, 1)
     @assert dim == M
 
-    head_keys = _head_keys(Val(length(ps.PQ)))
-    head_outputs = map(1:(d.n_heads)) do i
+    n_heads = Val(length(ps.PQ))
+    head_keys = _head_keys(n_heads)
+    head_outputs = ntuple(n_heads) do i
         key = head_keys[i]
         _mul(ps.PV[key]', x) *
         d.activation(_mul(ps.PQ[key]', x)' * _mul(ps.PK[key]', x) / T(sqrt(dim)))
     end
 
-    # One `vcat` over all heads, not one per head. The head outputs are matrices, so `reduce` takes
-    # Base's linear path and infers concretely without an assertion. The tensor method below cannot
-    # use it and says why.
-    reduce(vcat, head_outputs)
+    # One variadic `vcat` over all heads, not one per head.
+    vcat(head_outputs...)
 end
 
 # Apply `d` to `x`, the same way whether or not the input is added to the output.
@@ -105,8 +106,9 @@ function compute_output_of_mha(
     @assert dim == M
 
     # the result of a single head attention block, one per head
-    head_keys = _head_keys(Val(length(ps.PQ)))
-    head_outputs = map(1:(d.n_heads)) do i
+    n_heads = Val(length(ps.PQ))
+    head_keys = _head_keys(n_heads)
+    head_outputs = ntuple(n_heads) do i
         key = head_keys[i]
         Q_tensor = _mul(ps.PQ[key]', x)
         K_tensor = _mul(ps.PK[key]', x)
@@ -119,10 +121,8 @@ function compute_output_of_mha(
     # One variadic `vcat` over all heads, not one per head. Two things constrain this: a
     # preallocated output cannot be written into, because Zygote does not differentiate
     # `setindex!`; and `reduce(vcat, …)` takes its linear path only for vectors and matrices, so on
-    # a 3-tensor it folds pairwise and stays quadratic. Splatting a vector in turn hides the
-    # argument count from inference, which makes the call return `Any`, so the result type is
-    # asserted: a concatenation has the type of the pieces it concatenates.
-    vcat(head_outputs...)::eltype(head_outputs)
+    # a 3-tensor it folds pairwise and stays quadratic.
+    vcat(head_outputs...)
 end
 
 function (d::MultiHeadAttention{M, M, Stiefel, true})(x::AbstractArray, ps::NamedTuple) where {

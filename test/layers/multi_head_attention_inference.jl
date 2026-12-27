@@ -1,11 +1,11 @@
-# Both `compute_output_of_mha` methods concatenate the head outputs in one call. The matrix method
-# reaches Base's linear `vcat` through `reduce`; the tensor method cannot, because `reduce(vcat, …)`
-# folds pairwise on a 3-tensor, so it splats -- and a splatted vector hides the argument count from
-# inference, which is why that call carries a result-type assertion. An inference regression in
-# either method returns the right numbers, and the `Any` propagates out through the functor into
-# everything downstream, so this file pins the inference of both methods, at 4 heads and at 32: a
-# `map` over a tuple of more than 31 heads no longer infers. `test/architectures/forward_inference.jl`
-# pins the forward pass of each architecture.
+# Both `compute_output_of_mha` methods build the head outputs as a tuple and concatenate it in one
+# call. An inference regression in either method returns the right numbers, and the `Any` propagates
+# out through the functor into everything downstream, so this file pins the inference of both
+# methods, at 4 heads and at 32: a `map` over a tuple of more than 31 heads no longer infers.
+# `test/architectures/forward_inference.jl` pins the forward pass of each architecture.
+#
+# What a process inferred before can hide a regression here: an earlier test file in the same worker
+# can make a call infer that does not infer in a fresh process. Run this file alone to check it.
 
 using GeometricMachineLearning
 using Test
