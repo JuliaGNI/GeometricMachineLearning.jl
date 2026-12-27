@@ -146,7 +146,7 @@ if Metal.functional()
         randn(T, 4, 12, 4), Batch(6), backend)
     # A latent dimension of four and not two: at two, two of this parameter set's `StiefelManifold`
     # weights hold a single column, whose horizontal lift has an empty skew block, and a Metal launch of
-    # an empty array raises `DivideError` (`KNOWN_ISSUES.md`, K34).
+    # an empty array raises `DivideError` (issue #429).
     network_rows("SymplecticAutoencoder", SymplecticAutoencoder(8, 4),
         randn(T, 8, 12, 4), Batch(6), backend; retraction = Geodesic(), autoencoder = true)
     network_rows("StandardTransformerIntegrator", StandardTransformerIntegrator(4),

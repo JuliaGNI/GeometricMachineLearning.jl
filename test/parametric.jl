@@ -163,7 +163,7 @@ end
 
 # The gradient that the pullback of `ParametricLoss` returns infers as its run-time type, for one sample
 # and for a batch. The `(q, p)` form is left out: AbstractNeuralNetworks' loss of a `(q, p)` named tuple
-# infers its gradient as a `Union` on its own (KNOWN_ISSUES K30).
+# infers its gradient as a `Union` on its own (issue #427).
 @testset "the gradient of ParametricLoss infers concretely ($T)" for T in REAL_ELTYPES
     ps = NetworkParameters((L1 = (W = T[0.5 -1 0.25; 1.5 0.75 -2], b = T[0.1, -0.3]),))
     model = Chain(ParametricAffine{2}(1))

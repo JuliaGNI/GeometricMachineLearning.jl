@@ -4,8 +4,8 @@
 # network: `LASympNet(4)` with a `SIGABRT` from `MTLReleaseAssertionFailure` in
 # `-[IOGPUMetalCommandBuffer setCurrentCommandEncoder:]` while a second `ex` read a Julia vector,
 # and `VolumePreservingFeedForward(4)` with a `SIGTRAP` from `BUG IN CLIENT OF LIBMALLOC: memory
-# corruption of free block` inside the host LLVM JIT, with no second `ex`. `KNOWN_ISSUES.md` K35
-# records the counts.
+# corruption of free block` inside the host LLVM JIT, with no second `ex`. Issue #431 records the
+# counts.
 #
 # This script is the procedure that asks whether either recurs. Every mode is one program, so that
 # the number of runs, the fields of a run's log and the rule that turns logs into a count are fixed

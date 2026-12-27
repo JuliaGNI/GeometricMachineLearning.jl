@@ -5,6 +5,11 @@ Make an instance of the resnet layer.
 
 The `ResNetLayer` is a simple feedforward neural network to which we add the input after applying it, i.e. it realizes ``x \mapsto x + \sigma(Ax + b)``.
 
+Because the affine map sits inside ``\sigma``, with small weights and a smooth activation satisfying
+``\sigma(0) = 0`` a `ResNetLayer` integrates only an affine vector field. Use
+[`WideResNetLayer`](@ref) to integrate a nonlinear vector field; it applies a second linear map
+outside the inner activation.
+
 # Arguments
 
 The ResNet layer takes the following arguments:
