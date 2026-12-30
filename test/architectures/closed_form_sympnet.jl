@@ -135,6 +135,22 @@ end
     @test_throws ArgumentError ClosedFormSympNet([
         Ridge([1, 0], [1.0]), Ridge([1, 0, 0, 0], [1.0])])
     @test_throws ArgumentError ClosedFormSympNet(ridges; composition = :yoshida)
+    # d > 1 biases of [0, 0] coincide; a linear profile has the one bias 0 for any bias_bound
+    @test_throws ArgumentError ClosedFormSympNet([Ridge([1, 0], [0, 1 / 2])]; bias_bound = 0)
+    r = Ridge([1.0, 2.0], [3.0])
+    arch = ClosedFormSympNet([r]; bias_bound = 0)
+    @test Chain(arch)([0.5, 0.5], closed_form_parameters(arch, 0.1)) ≈
+          shear(r, [0.5, 0.5], 0.1)
+end
+
+@testset "the shear does not depend on bias_bound" begin
+    r = Ridge([0.8, -0.3, 0.5, 1.1], [0.3, -0.2, 0.5, 0.1])
+    z = [0.2, -0.4, 0.9, 0.1]
+    for β in (0.5, 3.0, -1.0)
+        arch = ClosedFormSympNet([r]; bias_bound = β)
+        @test arch.bias_bound == β
+        @test Chain(arch)(z, closed_form_parameters(arch, 0.37)) ≈ shear(r, z, 0.37) atol = 1e-13
+    end
 end
 
 @testset "the Gauss–Legendre rule with r nodes integrates degree 2r - 1 exactly" begin

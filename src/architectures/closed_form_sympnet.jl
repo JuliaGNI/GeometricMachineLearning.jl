@@ -79,7 +79,8 @@ Each shear is one gradient layer with weights in closed form:
 
 - For ``w = (a, 0)`` it is the [`GradientLayerP`](@ref) ``p \mapsto p - t\,\phi'(a^Tq)\,a``. The layer has
   ``d`` neurons, where ``d`` is the degree of ``\phi``, every row of its weight is ``a^T``, its biases
-  ``\beta_j`` are ``d`` equispaced points of ``[-\beta, \beta]`` (``\beta = `` `bias_bound`), and its activation is
+  ``\beta_j`` are ``d`` equispaced points of ``[-\beta, \beta]`` (``\beta = `` `bias_bound`, nonzero for
+  ``d > 1``), and its activation is
   ``x \mapsto x^{d-1}``. Its scales ``s_j = -t\alpha_j`` solve ``\phi'(u) = \sum_j \alpha_j(u + \beta_j)^{d-1}``,
   which holds for all ``u`` since the powers ``(u + \beta_j)^{d-1}`` of ``d`` distinct ``\beta_j`` span the
   polynomials of degree ``d - 1``.
@@ -132,6 +133,9 @@ struct ClosedFormSympNet{T} <: SympNet{PowerActivation}
             throw(ArgumentError("All ridges have directions of the same length."))
         T = mapreduce(r -> eltype(r.direction), promote_type, ridges)
         rs = [Ridge(T.(r.direction), T.(r.coefficients)) for r in ridges]
+        # d > 1 equispaced biases of [-β, β] are distinct only for β ≠ 0
+        iszero(bias_bound) && any(r -> degree(r) > 1, rs) &&
+            throw(ArgumentError("bias_bound is nonzero when a ridge has degree greater than one."))
         new{T}(dim, rs, _stages(T, length(rs), composition), T(bias_bound))
     end
 end
@@ -304,7 +308,10 @@ The step weights are in general not unique: on a short step the curve depends on
 the Jacobian of the system is close to singular. It is singular where a gradient layer acts trivially, such as
 a ridge with ``\phi'(w^Tz) = 0`` along the step, as the action does not depend on its ``\lambda`` there. The
 regularisation keeps the Newton steps finite, and Newton's method returns one of the solutions. Near a singular
-Jacobian it converges slowly, and it can stop at its iteration limit with the residual above round-off.
+Jacobian it converges slowly, and it can stop at its iteration limit with the residual above round-off. Close to
+a state where a gradient layer acts trivially it can also stop far from any solution, with a large residual and a
+step less accurate than the closed-form one. The solver runs with `verbosity = 0`, and its iteration-limit
+warning is not repeated for every step, so check the returned `residual` of each step.
 
 Return the named tuple `(z = [q_{n+1}; p_{n+1}], residual)`, where `residual` is the norm of the gradient of
 ``A`` at the returned unknowns.

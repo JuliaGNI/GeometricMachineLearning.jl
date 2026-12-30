@@ -91,7 +91,8 @@ trajectories. Two such refinements follow.
 [`variational_step`](@ref GeometricMachineLearning.variational_step) takes the curve
 ``t \mapsto \Phi_\lambda(t)(\zeta)`` as the ansatz of a discrete action on one step, where ``\lambda_k``
 multiplies the closed-form scales of the ``k``-th gradient layer, and solves the discrete Euler-Lagrange
-equations with Newton's method. The map is symplectic, as it comes from a discrete action, but it is implicit.
+equations with Newton's method. The map is symplectic up to the residual of the solve, as it comes from a
+discrete action, but it is implicit.
 On the level set ``H = 5``, where the closed-form network is far from the flow at ``h = 0.1``:
 
 ```@example closed_form
