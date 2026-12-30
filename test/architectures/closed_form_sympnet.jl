@@ -185,23 +185,19 @@ end
     end
 end
 
-@testset "variational_step is never worse than the closed-form step and symplectic where it converges" begin
+@testset "variational_step converges or is the closed-form step, and is symplectic where it converges" begin
     arch = ClosedFormSympNet(ridges)
     h = 0.1
     nn = closed_form_network(arch, h)
-    # A grid of initial states, and states on and next to the line q = 0 at p = -3, on the level set H = 5. On
-    # that line the first ridge acts trivially on the step (φ₁'(0) = 0), and the Jacobian of the system is
-    # singular. Next to it Newton's method stops at its limit of 1000 iterations far from a solution. On some
-    # states of the grid it stops at the limit with a residual near 1e-7 or 1e-6. These steps are closed-form
-    # steps.
-    points = vcat([[q, p] for q in (-0.75, 0.75) for p in (-2.5, -1.25, 0.0)],
-        [[0.0, -3.0], [1e-4, -3.0], [-1e-4, -3.0]])
+    # A grid of initial states and (0.5, -0.5). From (0.5, -0.5) Newton's method stops at its limit of 1000
+    # iterations with a residual near 1e-14, and the step has converged. From (-0.75, -1.25) it stops at the limit
+    # with a residual near 1e-6, 2e-3 times the initial one, and the step is the closed-form step.
     δ = 1e-5
     symplectic = 0
-    for z in points
+    for z in vcat([[q, p] for q in (-0.75, 0.75) for p in (-2.5, -1.25)], [[0.5, -0.5]])
         step = variational_step(arch, z, h)
         ref = reference(z, h)
-        z == [1e-4, -3.0] && @test !step.converged
+        z == [0.5, -0.5] && @test step.converged
         if step.converged
             @test norm(step.z - ref) < norm(nn(z) - ref) / 10
             # central differences of the step, where the solves from the perturbed states converge too
@@ -217,6 +213,19 @@ end
         end
     end
     @test symplectic ≥ 2
+
+    # On the line q = 0 at p = -3, on the level set H = 5, the first ridge acts trivially on the step
+    # (φ₁'(0) = 0), the Jacobian of the system is singular, and the step converges. Next to it Newton's method
+    # stops far from a solution, and the step is the closed-form step.
+    z = [0.0, -3.0]
+    step = variational_step(arch, z, h)
+    @test step.converged
+    @test norm(step.z - reference(z, h)) < norm(nn(z) - reference(z, h)) / 10
+    for q in (1e-5, -1e-5, 1e-4, -1e-4, 1e-3, 1e-2)
+        step = variational_step(arch, [q, -3.0], h)
+        @test !step.converged
+        @test step.z == nn([q, -3.0])
+    end
 end
 
 @testset "collocation of Hamilton's equations refines the scales" begin

@@ -10,8 +10,11 @@
   `closed_form_network` are public and not exported. The constructor checks `bias_bound` after its
   conversion to the element type of the ridges. The new `variational_step` refines the network per
   step by a discrete action with the network as ansatz, solved by `SimpleSolvers`' Newton method, and
-  returns `(z, residual, converged)`: where `SimpleSolvers` does not report convergence, including at
-  its iteration limit, `z` is the closed-form step and `converged` is `false`. The new manual page
+  returns `(z, residual, converged)`: `converged` tests the residual alone and is `true` when the
+  residual where Newton's method stops is at most $\sqrt{\varepsilon}$ times the residual of the
+  initial guess, with $\varepsilon$ the machine epsilon of the element type, also when the method
+  stops at its iteration limit. Where it has not converged, `z` is the closed-form step and
+  `converged` is `false`. The new manual page
   "SympNets with Weights in Closed Form" also refines the scales by collocation of Hamilton's
   equations. `SimpleSolvers`, already loaded through `GeometricOptimizers`, becomes a direct
   dependency.

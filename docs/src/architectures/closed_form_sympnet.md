@@ -107,7 +107,8 @@ step = variational_step(arch, z, h)
 
 The step weights are in general not unique, since on a short step the curve depends on few combinations of them;
 the docstring of `variational_step` describes what this means for Newton's method. Where the solve does not
-converge, `variational_step` returns the closed-form step and `converged = false`. Next to this initial state,
+reduce the residual to ``\sqrt{\varepsilon}`` times that of the initial guess, `variational_step` returns the
+closed-form step and `converged = false`. Next to this initial state,
 from ``(10^{-4}, -3)``, Newton's method stops at its iteration limit far from a solution, and the step is the
 closed-form one:
 

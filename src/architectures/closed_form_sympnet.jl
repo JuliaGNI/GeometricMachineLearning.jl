@@ -328,12 +328,13 @@ Jacobian it converges slowly, and it can stop at its iteration limit with the re
 a state where a gradient layer acts trivially it can also stop far from any solution, with a large residual and a
 step less accurate than the closed-form one.
 
-The solve has converged when `SimpleSolvers` reports convergence: within its limit of 1000 iterations, the
-iterates or the residuals settle with a residual below ``\sqrt{\varepsilon}`` times that of the initial guess,
-``\varepsilon`` the machine epsilon of the element type. If it has not, the step is the closed-form step
-`closed_form_network(arch, h)(z)`, also where the solve stopped at the iteration limit with a small residual.
-The solver runs with `verbosity = 0` and does not warn about every step that misses convergence, so the returned
-flag is the check of each step.
+The solve has converged when the residual where Newton's method stops, within its limit of 1000 iterations, is at
+most ``\sqrt{\varepsilon}`` times that of the initial guess, ``\varepsilon`` the machine epsilon of the element
+type. This test is on the residual alone: a solve that stops at the iteration limit with such a residual has
+converged, as the iterates need not settle where the step weights are close to undetermined. If it has not
+converged, the step is the closed-form step `closed_form_network(arch, h)(z)`. The solver runs with
+`verbosity = 0` and does not warn about every step that misses convergence, so the returned flag is the check of
+each step.
 
 Return the named tuple `(z = [q_{n+1}; p_{n+1}], residual, converged)`, where `residual` is the norm of the
 gradient of ``A`` where the solve stopped, and `converged` is `false` where `z` is the closed-form step.
@@ -381,9 +382,11 @@ function variational_step(
     solver = SimpleSolvers.NewtonSolver(
         u, similar(u); F = F!, DF! = DF!, verbosity = 0,
         regularization_factor = regularization_factor)
-    converged = SimpleSolvers.isconverged(SimpleSolvers.solve_with_status!(u, solver))
     y = similar(u)
+    residual₀ = norm(residual!(y, u))
+    SimpleSolvers.solve!(u, solver)
     residual!(y, u)
+    converged = norm(y) ≤ sqrt(eps(T)) * residual₀
     converged || return (z = closed_form_step, residual = norm(y), converged)
     q₁ = curve(scales(u[1:m]), vcat(z[1:n], u[(m + 1):(m + n)]), h)[1:n]
     (z = T[q₁; u[(m + n + 1):end]]::Vector{T}, residual = norm(y), converged)
