@@ -62,10 +62,12 @@ end
 end
 
 @testset "one gradient layer per ridge in direction (a, 0) or (0, b), three otherwise" begin
-    # the three cases on two degrees of freedom: w = (0, b), w = (a, 0) and a general w
+    # the four cases on two degrees of freedom: w = (0, b), w = (a, 0), and a general w whose larger half is a
+    # or b, which carries the gradient layer
     for (w, layers) in (([0, 0, 0.7, -0.4], (GradientLayerQ,)), (
         [1.2, -0.5, 0, 0], (GradientLayerP,)),
-        ([0.8, -0.3, 0.5, 1.1], (LinearLayerQ, GradientLayerP, LinearLayerQ)))
+        ([1.1, 0.5, -0.3, 0.8], (LinearLayerQ, GradientLayerP, LinearLayerQ)),
+        ([0.8, -0.3, 0.5, 1.1], (LinearLayerP, GradientLayerQ, LinearLayerP)))
         r = Ridge(w, [0.3, -0.2, 0.5, 0.1])
         arch = ClosedFormSympNet([r])
         @test arch.stages == [(1, 1.0)]
@@ -81,6 +83,24 @@ end
     r = Ridge([1.0, 2.0], [3.0])
     @test Chain(ClosedFormSympNet([r]))([0.5, 0.5], closed_form_parameters(ClosedFormSympNet([r]), 0.1)) ≈
           shear(r, [0.5, 0.5], 0.1)
+end
+
+@testset "a direction with a tiny q-half keeps Φ(0) = id and the shear in Float32" begin
+    # The p-half carries the gradient layer, and the linear weights are of the size of the q-half. With the
+    # q-half carrying it they would be of the size 1e8, and Φ(0) would lose q in Float32.
+    for (r, z) in ((Ridge(Float32[1.0f-8, 1], Float32[0, 0.5]), Float32[1, 1]),
+        (Ridge(Float32[1.0f-8, -2.0f-8, 0.5, 1.1], Float32[0.3, -0.2, 0.5, 0.1]),
+        Float32[0.2, -0.4, 0.9, 0.1]))
+        arch = ClosedFormSympNet([r])
+        model = Chain(arch)
+        @test model.layers[2] isa GradientLayerQ
+        @test model(z, closed_form_parameters(arch, 0.0f0)) == z
+        for t in (0.37f0, -1.1f0)
+            Φz = model(z, closed_form_parameters(arch, t))
+            @test eltype(Φz) == Float32
+            @test Φz ≈ shear(r, Float64.(z), Float64(t)) rtol = 4eps(Float32)
+        end
+    end
 end
 
 @testset "the network is GeometricIntegrators' $(composition) splitting of the ridge flows" for (
@@ -137,6 +157,9 @@ end
     @test_throws ArgumentError ClosedFormSympNet(ridges; composition = :yoshida)
     # d > 1 biases of [0, 0] coincide; a linear profile has the one bias 0 for any bias_bound
     @test_throws ArgumentError ClosedFormSympNet([Ridge([1, 0], [0, 1 / 2])]; bias_bound = 0)
+    # a bound that is zero in the element type of the ridges
+    @test_throws ArgumentError ClosedFormSympNet([Ridge(Float32[1, 0], Float32[0, 1 / 2])];
+        bias_bound = 1e-50)
     r = Ridge([1.0, 2.0], [3.0])
     arch = ClosedFormSympNet([r]; bias_bound = 0)
     @test Chain(arch)([0.5, 0.5], closed_form_parameters(arch, 0.1)) ≈
@@ -162,22 +185,38 @@ end
     end
 end
 
-@testset "variational_step solves its system and improves on the closed-form step" begin
+@testset "variational_step is never worse than the closed-form step and symplectic where it converges" begin
     arch = ClosedFormSympNet(ridges)
     h = 0.1
     nn = closed_form_network(arch, h)
-    # From (0, -3), on the level set H = 5, the first ridge acts trivially on the first step (φ₁'(0) = 0), and
-    # the Jacobian of the system is singular there. On the second step from (0.5, -0.5) the step weights are
-    # close to undetermined: Newton's method stops at its limit of 1000 iterations with a residual near 1e-10,
-    # and warns.
-    for z in ([0.5, -0.5], [0.0, -3.0])
-        ref = reference(z, 2h)
+    # A grid of initial states, and states on and next to the line q = 0 at p = -3, on the level set H = 5. On
+    # that line the first ridge acts trivially on the step (φ₁'(0) = 0), and the Jacobian of the system is
+    # singular. Next to it Newton's method stops at its limit of 1000 iterations far from a solution. On some
+    # states of the grid it stops at the limit with a residual near 1e-7 or 1e-6. These steps are closed-form
+    # steps.
+    points = vcat([[q, p] for q in (-0.75, 0.75) for p in (-2.5, -1.25, 0.0)],
+        [[0.0, -3.0], [1e-4, -3.0], [-1e-4, -3.0]])
+    δ = 1e-5
+    symplectic = 0
+    for z in points
         step = variational_step(arch, z, h)
-        @test step.residual < 1e-8
-        step₂ = variational_step(arch, step.z, h)
-        @test step₂.residual < 1e-8
-        @test norm(step₂.z - ref) < norm(iterate_map(nn, z, 2) - ref) / 10
+        ref = reference(z, h)
+        z == [1e-4, -3.0] && @test !step.converged
+        if step.converged
+            @test norm(step.z - ref) < norm(nn(z) - ref) / 10
+            # central differences of the step, where the solves from the perturbed states converge too
+            perturbed = [variational_step(arch, z + s * δ * e, h)
+                         for e in eachcol(Matrix(1.0I, 2, 2)), s in (1, -1)]
+            if all(s -> s.converged, perturbed)
+                symplectic += 1
+                A = reduce(hcat, [(perturbed[j, 1].z - perturbed[j, 2].z) / 2δ for j in 1:2])
+                @test opnorm(A' * Jmat(1) * A - Jmat(1)) < 1e-7
+            end
+        else
+            @test step.z == nn(z)
+        end
     end
+    @test symplectic ≥ 2
 end
 
 @testset "collocation of Hamilton's equations refines the scales" begin

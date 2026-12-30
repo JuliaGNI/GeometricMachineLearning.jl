@@ -22,6 +22,7 @@ const NON_PUBLIC_QUALIFIED = (
     :jacobian!,                   # ForwardDiff
     :derivative,                  # ForwardDiff
     :gradient,                    # ForwardDiff
+    :isconverged,                 # SimpleSolvers
     :JacobianResult,              # DiffResults
     :jacobian,                    # DiffResults
     :value,                       # DiffResults

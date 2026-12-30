@@ -16,7 +16,8 @@ z \mapsto z + t\,\phi_i'(w_i^Tz)\,\mathbb{J}w_i.
 
 For ``w_i = (a, 0)`` this is a [`GradientLayerP`](@ref), ``p \mapsto p - t\,\phi_i'(a^Tq)\,a``, for
 ``w_i = (0, b)`` a [`GradientLayerQ`](@ref), and for any other direction a gradient layer between two
-[`LinearLayerQ`](@ref)s that turn ``w_i`` into ``(a, 0)``. For a polynomial profile ``\phi_i`` of degree ``d``
+[`LinearLayerQ`](@ref)s that turn ``w_i`` into ``(a, 0)``, or, where ``b`` is the larger half, between two
+[`LinearLayerP`](@ref)s that turn it into ``(0, b)``. For a polynomial profile ``\phi_i`` of degree ``d``
 the weights of the gradient layer follow from one small linear solve: with the activation ``x \mapsto x^{d-1}``
 and ``d`` distinct biases ``\beta_j``, the identity ``\phi_i'(u) = \sum_j\alpha_j(u + \beta_j)^{d-1}`` holds for
 all ``u``, and the scales of the layer are ``\mp{}t\alpha_j``. A Strang or triple-jump composition of the
@@ -100,11 +101,20 @@ h, z = 0.1, [0.0, -3.0]
 nn = closed_form_network(arch, h)
 step = variational_step(arch, z, h)
 (variational = sqrt(sum(abs2, step.z - reference(z, h))),
-    closed_form = sqrt(sum(abs2, nn(z) - reference(z, h))), residual = step.residual)
+    closed_form = sqrt(sum(abs2, nn(z) - reference(z, h))), residual = step.residual,
+    converged = step.converged)
 ```
 
 The step weights are in general not unique, since on a short step the curve depends on few combinations of them;
-the docstring of `variational_step` describes what this means for Newton's method.
+the docstring of `variational_step` describes what this means for Newton's method. Where the solve does not
+converge, `variational_step` returns the closed-form step and `converged = false`. Next to this initial state,
+from ``(10^{-4}, -3)``, Newton's method stops at its iteration limit far from a solution, and the step is the
+closed-form one:
+
+```@example closed_form
+step = variational_step(arch, [1e-4, -3.0], h)
+(step.converged, step.z == nn([1e-4, -3.0]))
+```
 
 ### Collocation
 

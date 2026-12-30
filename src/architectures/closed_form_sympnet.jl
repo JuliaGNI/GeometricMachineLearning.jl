@@ -86,10 +86,17 @@ Each shear is one gradient layer with weights in closed form:
   polynomials of degree ``d - 1``.
 - For ``w = (0, b)`` it is the [`GradientLayerQ`](@ref) ``q \mapsto q + t\,\phi'(b^Tp)\,b``, with the same
   biases, activation and ``s_j = t\alpha_j``.
-- For any other ``w = (a, b)`` it is the gradient layer of ``(a, 0)`` between the [`LinearLayerQ`](@ref)s of
-  ``-A`` and ``A``, where ``A`` is symmetric with ``Aa = -b``. The linear layer ``L(q, p) = (q + Ap, p)`` of
-  ``A`` is symplectic and has ``w^TLz = a^Tq``, so the flow of ``\phi(w^Tz)`` is ``L`` composed with the flow of
-  ``\phi(a^Tq)`` and ``L^{-1}``.
+- For any other ``w = (a, b)`` with ``\lVert a\rVert \geq \lVert b\rVert`` it is the gradient layer of ``(a, 0)``
+  between the [`LinearLayerQ`](@ref)s of ``-A`` and ``A``, where ``A`` is symmetric with ``Aa = -b``. The linear
+  layer ``L(q, p) = (q + Ap, p)`` of ``A`` is symplectic and has ``w^TLz = a^Tq``, so the flow of
+  ``\phi(w^Tz)`` is ``L`` composed with the flow of ``\phi(a^Tq)`` and ``L^{-1}``.
+- For ``\lVert b\rVert > \lVert a\rVert \neq 0`` it is likewise the gradient layer of ``(0, b)`` between the
+  [`LinearLayerP`](@ref)s of ``-B`` and ``B``, where ``B`` is symmetric with ``Bb = -a``, and
+  ``L(q, p) = (q, p + Bq)`` has ``w^TLz = b^Tp``.
+
+The gradient layer acts on the larger half, so that the weight of the linear layers has a spectral norm of at most
+``2/\sqrt{3}``. A ridge with a small half then has small linear weights, and the network for ``t = 0`` is the
+identity up to rounding, in `Float32` as well.
 
 The scales of the gradient layers are the only parameters that depend on the time ``t``, and they are linear in
 it. [`closed_form_scales`](@ref) returns them for ``t = 1``, and [`closed_form_parameters`](@ref) the
@@ -133,10 +140,11 @@ struct ClosedFormSympNet{T} <: SympNet{PowerActivation}
             throw(ArgumentError("All ridges have directions of the same length."))
         T = mapreduce(r -> eltype(r.direction), promote_type, ridges)
         rs = [Ridge(T.(r.direction), T.(r.coefficients)) for r in ridges]
+        β = T(bias_bound)
         # d > 1 equispaced biases of [-β, β] are distinct only for β ≠ 0
-        iszero(bias_bound) && any(r -> degree(r) > 1, rs) &&
-            throw(ArgumentError("bias_bound is nonzero when a ridge has degree greater than one."))
-        new{T}(dim, rs, _stages(T, length(rs), composition), T(bias_bound))
+        iszero(β) && any(r -> degree(r) > 1, rs) &&
+            throw(ArgumentError("bias_bound is nonzero in the element type of the ridges when a ridge has degree greater than one."))
+        new{T}(dim, rs, _stages(T, length(rs), composition), β)
     end
 end
 
@@ -165,17 +173,23 @@ function _stages(::Type{T}, N::Integer, composition::Symbol) where {T}
     merged
 end
 
+# Whether the shear of `w = (a, b)` is a `GradientLayerQ` in `p`, between `LinearLayerP`s if `a ≠ 0`, and not a
+# `GradientLayerP` in `q`, between `LinearLayerQ`s if `b ≠ 0`. The larger half carries the gradient layer: the
+# weight of the linear layers then has a spectral norm of at most 2/√3 times the ratio of the smaller to the
+# larger half.
+_acts_on_q(a::AbstractVector, b::AbstractVector) = norm(b) > norm(a)
+
 # The layers of the shear of ridge `r`.
 function _shear_layers(dim::Integer, r::Ridge)
     a, b = _halves(r)
     d = degree(r)
-    if iszero(a)
-        (GradientLayerQ(dim, 2d, PowerActivation{d - 1}()),)
-    elseif iszero(b)
-        (GradientLayerP(dim, 2d, PowerActivation{d - 1}()),)
+    σ = PowerActivation{d - 1}()
+    if _acts_on_q(a, b)
+        iszero(a) ? (GradientLayerQ(dim, 2d, σ),) :
+        (LinearLayerP(dim), GradientLayerQ(dim, 2d, σ), LinearLayerP(dim))
     else
-        (LinearLayerQ(dim), GradientLayerP(dim, 2d, PowerActivation{d - 1}()),
-            LinearLayerQ(dim))
+        iszero(b) ? (GradientLayerP(dim, 2d, σ),) :
+        (LinearLayerQ(dim), GradientLayerP(dim, 2d, σ), LinearLayerQ(dim))
     end
 end
 
@@ -208,7 +222,7 @@ function closed_form_scales(arch::ClosedFormSympNet)
     reduce(vcat,
         (let r = arch.ridges[i]
              # a GradientLayerQ adds t φ' b to q, a GradientLayerP subtracts t φ' a from p
-             orientation = iszero(first(_halves(r))) ? 1 : -1
+             orientation = _acts_on_q(_halves(r)...) ? 1 : -1
              orientation * γ * _profile_coefficients(r, arch.bias_bound)
          end
         for (i, γ) in arch.stages))
@@ -225,14 +239,11 @@ function _shear_parameters(::Type{T}, r::Ridge, s::AbstractVector, β) where {T}
     a, b = _halves(r)
     d = degree(r)
     gradient(c) = (weight = repeat(T.(c'), d), bias = _biases(T, d, β), scale = T.(s))
-    if iszero(a)
-        (gradient(b),)
-    elseif iszero(b)
-        (gradient(a),)
-    else
-        A = T.(_shear_matrix(a, b))
-        ((weight = SymmetricMatrix(-A),), gradient(a), (weight = SymmetricMatrix(A),))
-    end
+    # the half `c` of the gradient layer, and the other half `e`
+    c, e = _acts_on_q(a, b) ? (b, a) : (a, b)
+    iszero(e) && return (gradient(c),)
+    A = T.(_shear_matrix(c, e))
+    ((weight = SymmetricMatrix(-A),), gradient(c), (weight = SymmetricMatrix(A),))
 end
 
 @doc raw"""
@@ -291,8 +302,13 @@ One step of length `h` from ``z = (q_n, p_n)`` of a variational integrator whose
 guess.
 
 ``\Phi_\lambda(t)`` is the network for the time ``t`` whose ``k``-th gradient layer has ``\lambda_k`` times its
-closed-form scales; the last gradient layer keeps ``\lambda = 1``. With ``\zeta = (q_n, \zeta_p)`` and
-``z(t) = (q(t), p(t)) = \Phi_\lambda(t)(\zeta)``, the discrete action is
+closed-form scales. The last gradient layer keeps ``\lambda = 1``. In both compositions it is a flow of the first
+ridge, as is the first gradient layer. To first order in ``t`` the network depends on the ``\lambda_k`` of the
+flows of one ridge only through their sum weighted by the fractions of the step, so in the Strang composition
+the ``\lambda`` of the last layer is degenerate with that of the first to this order, and fixing it removes this
+degeneracy. The flows of the other ridges that a composition runs more than once, and the other flows of the
+first ridge in the triple jump, keep their ``\lambda_k`` and stay degenerate to first order. With
+``\zeta = (q_n, \zeta_p)`` and ``z(t) = (q(t), p(t)) = \Phi_\lambda(t)(\zeta)``, the discrete action is
 
 ```math
 A = \sum_j hw_j\left[p^T\dot{q} - H(z)\right](z(h\beta_j)) + p_n^T\zeta_q - \bar{p}^Tq(h),
@@ -310,11 +326,17 @@ a ridge with ``\phi'(w^Tz) = 0`` along the step, as the action does not depend o
 regularisation keeps the Newton steps finite, and Newton's method returns one of the solutions. Near a singular
 Jacobian it converges slowly, and it can stop at its iteration limit with the residual above round-off. Close to
 a state where a gradient layer acts trivially it can also stop far from any solution, with a large residual and a
-step less accurate than the closed-form one. The solver runs with `verbosity = 0`, and its iteration-limit
-warning is not repeated for every step, so check the returned `residual` of each step.
+step less accurate than the closed-form one.
 
-Return the named tuple `(z = [q_{n+1}; p_{n+1}], residual)`, where `residual` is the norm of the gradient of
-``A`` at the returned unknowns.
+The solve has converged when `SimpleSolvers` reports convergence: within its limit of 1000 iterations, the
+iterates or the residuals settle with a residual below ``\sqrt{\varepsilon}`` times that of the initial guess,
+``\varepsilon`` the machine epsilon of the element type. If it has not, the step is the closed-form step
+`closed_form_network(arch, h)(z)`, also where the solve stopped at the iteration limit with a small residual.
+The solver runs with `verbosity = 0` and does not warn about every step that misses convergence, so the returned
+flag is the check of each step.
+
+Return the named tuple `(z = [q_{n+1}; p_{n+1}], residual, converged)`, where `residual` is the norm of the
+gradient of ``A`` where the solve stopped, and `converged` is `false` where `z` is the closed-form step.
 """
 function variational_step(
         arch::ClosedFormSympNet, z::AbstractVector, h::Real; n_nodes::Integer = 8,
@@ -350,7 +372,8 @@ function variational_step(
     end
 
     # The type of the network's output is not inferred; the assertions keep it out of the unknowns and the result.
-    u = T[ones(T, m); z[(n + 1):end]; curve(a₀, z, h)[(n + 1):end]]::Vector{T}
+    closed_form_step = collect(T, curve(a₀, z, h))::Vector{T}
+    u = T[ones(T, m); z[(n + 1):end]; closed_form_step[(n + 1):end]]::Vector{T}
     F!(y, u, _) = residual!(y, u)
     # A tagged Jacobian of its own: the default one of `SimpleSolvers` uses untagged duals, which cannot be
     # ordered against the derivatives in t and in x inside the residual.
@@ -358,9 +381,10 @@ function variational_step(
     solver = SimpleSolvers.NewtonSolver(
         u, similar(u); F = F!, DF! = DF!, verbosity = 0,
         regularization_factor = regularization_factor)
-    SimpleSolvers.solve!(u, solver)
+    converged = SimpleSolvers.isconverged(SimpleSolvers.solve_with_status!(u, solver))
     y = similar(u)
     residual!(y, u)
+    converged || return (z = closed_form_step, residual = norm(y), converged)
     q₁ = curve(scales(u[1:m]), vcat(z[1:n], u[(m + 1):(m + n)]), h)[1:n]
-    (z = T[q₁; u[(m + n + 1):end]]::Vector{T}, residual = norm(y))
+    (z = T[q₁; u[(m + n + 1):end]]::Vector{T}, residual = norm(y), converged)
 end
