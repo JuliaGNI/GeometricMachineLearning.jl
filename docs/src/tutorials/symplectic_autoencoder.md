@@ -57,7 +57,7 @@ We end up with the following choice of parametrized initial conditions:
 u_0(\mu)(\omega) = h(s(\omega, \mu)), \quad s(\omega, \mu) =  20 \mu  |\omega + \frac{\mu}{2}|,
 ```
 
-where the ``\omega`` is an element of the domain ``\Omega = [-0.5, 0.5].`` For the purposes of this tutorial we will use the default value for ``\mu`` provided in [`GeometricProblems`](https://github.com/JuliaGNI/GeometricProblems.jl):
+where the ``\omega`` is an element of the domain ``\Omega = [-0.5, 0.5].`` For the purposes of this tutorial we will use the default value for ``\mu`` provided in [`GeometricProblems.jl`](https://github.com/JuliaGNI/GeometricProblems.jl):
 
 ```@example toda_lattice
 import GeometricProblems.TodaLattice as tl
@@ -72,7 +72,7 @@ We thus look at the displacement of ``N = 200`` particles on the periodic domain
 
 ## Get the data 
 
-The training data can very easily be obtained by using the packages [`GeometricProblems`](https://github.com/JuliaGNI/GeometricProblems.jl) and [`GeometricIntegrators`](https://github.com/JuliaGNI/GeometricIntegrators.jl):
+The training data can very easily be obtained by using the packages [`GeometricProblems.jl`](https://github.com/JuliaGNI/GeometricProblems.jl) and [`GeometricIntegrators.jl`](https://github.com/JuliaGNI/GeometricIntegrators.jl):
 
 ```@example toda_lattice
 using GeometricIntegrators: integrate, ImplicitMidpoint
@@ -112,7 +112,7 @@ sae_arch = SymplecticAutoencoder(dl_cpu.input_dim, reduced_dim; n_encoder_blocks
 nothing # hide
 ```
 
-Training a neural network is usually done by calling [`train!`](@ref) with a [`TrainingOptimizer`](@extref GeometricOptimizers GeometricOptimizers.TrainingOptimizer) in `GeometricMachineLearning`. [`PSDArch`](@ref) however can be solved directly by using singular value decomposition and this is done by calling [`solve!`](@ref):  
+Training a neural network is usually done by calling [`train!`](@ref) with a [`TrainingOptimizer`](@extref GeometricOptimizers GeometricOptimizers.TrainingOptimizer) in `GeometricMachineLearning.jl`. [`PSDArch`](@ref) however can be solved directly by using singular value decomposition and this is done by calling [`solve!`](@ref):  
 
 ```@example toda_lattice
 psd_nn_cpu = NeuralNetwork(psd_arch, CPU(), eltype(dl_cpu))
@@ -122,7 +122,7 @@ solve!(psd_nn_cpu, dl_cpu)
 
 The `SymplecticAutoencoder` we train with [`AdamOptimizerWithDecay`](@extref GeometricOptimizers The-Adam-Optimizer-with-Decay) however[^2]:
 
-[^2]: It is not feasible to perform the training on CPU, which is why we use `CUDA` [besard2018juliagpu](@cite) here. We further perform the training in single precision.
+[^2]: It is not feasible to perform the training on CPU, which is why we use `CUDA.jl` [besard2018juliagpu](@cite) here. We further perform the training in single precision.
 
 ```@eval
 Main.remark(raw"The training blocks on this page are in plain `julia` fences, so they are shown and
@@ -134,8 +134,8 @@ Main.remark(raw"The training blocks on this page are in plain `julia` fences, so
 " * Main.indentation * raw"per-minibatch `AdamOptimizerWithDecay` schedule (which advanced `DecayingStatic` once per
 " * Main.indentation * raw"minibatch step rather than once per epoch, converted from `.jld2` without retraining);
 " * Main.indentation * raw"re-running the scripts with the per-epoch schedule produces different weights. The code paths
-" * Main.indentation * raw"themselves are covered by the test suite -- `ReducedLoss` through `train!` by
-" * Main.indentation * raw"`test/integration/reduced_loss_optimization.jl` -- and reproduced at full size by
+" * Main.indentation * raw"themselves are covered by the test suite (`ReducedLoss` through `train!` by
+" * Main.indentation * raw"`test/integration/reduced_loss_optimization.jl`) and reproduced at full size by
 " * Main.indentation * raw"`scripts/reproduction/symplectic_autoencoders/`, which CI runs at a smoke size on every
 " * Main.indentation * raw"pull request.")
 ```

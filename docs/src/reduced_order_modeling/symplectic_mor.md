@@ -12,7 +12,7 @@ Note that in contrast to the ODE case where the Hamiltonian is a function ``H(\c
 \partial_t{}q(t,\xi;\mu) = \frac{\delta{}\mathcal{H}}{\delta{}p} = p(t,\xi;\mu), \quad \partial_t{}p(t,\xi;\mu) = -\frac{\delta{}\mathcal{H}}{\delta{}q} = \mu^2\partial_{\xi{}\xi}q(t,\xi;\mu)
 ```
 
-Neglecting the Hamiltonian structure of a system can have grave consequences on the performance of the reduced order model [peng2016symplectic, buchfink2023symplectic, tyranowski2023symplectic](@cite) which is why all algorithms in `GeometricMachineLearning` designed for producing reduced order models respect the structure of the system.
+Neglecting the Hamiltonian structure of a system can have grave consequences on the performance of the reduced order model [peng2016symplectic, buchfink2023symplectic, tyranowski2023symplectic](@cite) which is why all algorithms in `GeometricMachineLearning.jl` designed for producing reduced order models respect the structure of the system.
 
 ## The Symplectic Solution Manifold 
 
@@ -133,7 +133,7 @@ Main.theorem(raw"The ideal cotangent lift ``\Psi_\mathrm{CL}`` for the snapshot 
 " * Main.indentation * raw"``\Psi_\mathrm{CL}`` is then built based on this ``\Phi``.")
 ```
 
-For details on the cotangent lift (and other methods for linear symplectic model reduction) consult [peng2016symplectic](@cite). In `GeometricMachineLearning` we use the function [`solve!`](@ref) for this task.
+For details on the cotangent lift (and other methods for linear symplectic model reduction) consult [peng2016symplectic](@cite). In `GeometricMachineLearning.jl` we use the function [`solve!`](@ref) for this task.
 
 ## Symplectic Autoencoders
 
@@ -166,7 +166,7 @@ Concretely this means:
 
 If these two maps are constrained to linear maps this amounts to PSD.
 
-After we obtained ``\Psi^\mathrm{enc}`` and ``\Psi^\mathrm{dec}`` we can construct the reduced model. `GeometricMachineLearning` has a *symplectic Galerkin projection* implemented. This symplectic Galerkin projection does:
+After we obtained ``\Psi^\mathrm{enc}`` and ``\Psi^\mathrm{dec}`` we can construct the reduced model. `GeometricMachineLearning.jl` has a *symplectic Galerkin projection* implemented. This symplectic Galerkin projection does:
 
 ```math
     \begin{pmatrix} v_r(q, p) \\ f_r(q, p) \end{pmatrix} = \frac{d}{dt} \begin{pmatrix} q \\ p \end{pmatrix} = \mathbb{J}_{2n}(\nabla_z\mathcal{R})^T\mathbb{J}_{2N}^T \begin{pmatrix} v(\mathcal{R}(q, p)) \\ f(\mathcal{R}(q, p)) \end{pmatrix},

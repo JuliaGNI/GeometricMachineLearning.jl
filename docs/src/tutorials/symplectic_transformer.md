@@ -19,7 +19,7 @@ where ``\sigma(x) = 1 / (1 + e^{-x})`` is the sigmoid activation function. The s
 
 To demonstrate the efficacy of the symplectic transformer here we will leave the parameters fixed but alter the initial conditions[^1]:
 
-[^1]: We here use the implementation of the coupled harmonic oscillator from [`GeometricProblems`](https://github.com/JuliaGNI/GeometricProblems.jl).
+[^1]: We here use the implementation of the coupled harmonic oscillator from [`GeometricProblems.jl`](https://github.com/JuliaGNI/GeometricProblems.jl).
 
 ```@example sympl_tran_tut
 using GeometricMachineLearning # hide

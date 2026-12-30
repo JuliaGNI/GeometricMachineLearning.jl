@@ -35,10 +35,10 @@ Written as an equation we get:
 
 where ``P^{(\cdot)}_i\in\mathbb{R}^{(N\div\mathtt{n\_heads})\times{}N}`` for ``Z\in\mathbb{R}^{N\times{}T}.`` Note that we implicitly require that ``N`` is divisible by ``\mathtt{n\_heads}`` here.
 
-Here the various ``P`` matrices can be interpreted as being projections onto lower-dimensional subspaces, hence the designation by the letter ``P``. The columns of the projection matrices span smaller spaces that should *capture features in the input data*. The [MNIST tutorial](https://juliagni.github.io/GMLDatasets.jl/latest/mnist/mnist_tutorial/) of `GMLDatasets` shows how training of a neural network can benefit from putting the ``P^{(\cdot)}_i`` matrices on the Stiefel manifold.   
+Here the various ``P`` matrices can be interpreted as being projections onto lower-dimensional subspaces, hence the designation by the letter ``P``. The columns of the projection matrices span smaller spaces that should *capture features in the input data*. The [MNIST tutorial](https://juliagni.github.io/GMLDatasets.jl/latest/mnist/mnist_tutorial/) of `GMLDatasets.jl` shows how training of a neural network can benefit from putting the ``P^{(\cdot)}_i`` matrices on the Stiefel manifold.   
 
 ```@eval
-Main.remark(raw"The `MultiHeadAttention` implemented in `GeometricMachineLearning` has an optional keyword `add_connection`. If this is set to `true` then the output of the `MultiHeadAttention` layer is:
+Main.remark(raw"The `MultiHeadAttention` implemented in `GeometricMachineLearning.jl` has an optional keyword `add_connection`. If this is set to `true` then the output of the `MultiHeadAttention` layer is:
 " * Main.indentation * raw"```math
 " * Main.indentation * raw"\mathrm{MultiHeadAttention}(Z) = Z + \begin{pmatrix} \mathrm{Attention}(P^Q_1Z, P^K_1Z, P^V_1Z) \\ \mathrm{Attention}(P^Q_2Z, P^K_2Z, P^V_2Z) \\ \cdots \\ \mathrm{Attention}(P^Q_{\mathtt{n\_heads}}Z, P^K_{\mathtt{n\_heads}}Z, P^V_{\mathtt{n\_heads}}Z) \end{pmatrix},
 " * Main.indentation * raw"```
@@ -75,7 +75,7 @@ Because the main task of the ``W_i^V``, ``W_i^K`` and ``W_i^Q`` matrices here is
 
 ## Using a Matrix Softmax
 
-Usually the attention layer is using a [`VectorSoftmax`](@ref), i.e. one that produces a series of probability vectors. In `GeometricMachineLearning` we can also use a [`MatrixSoftmax`](@ref) instead. An example application of this is shown [in the tutorials section](@ref "Comparing Different `VolumePreservingAttention` Mechanisms").
+Usually the attention layer is using a [`VectorSoftmax`](@ref), i.e. one that produces a series of probability vectors. In `GeometricMachineLearning.jl` we can also use a [`MatrixSoftmax`](@ref) instead. An example application of this is shown [in the tutorials section](@ref "Comparing Different `VolumePreservingAttention` Mechanisms").
 
 ## Library Functions 
 

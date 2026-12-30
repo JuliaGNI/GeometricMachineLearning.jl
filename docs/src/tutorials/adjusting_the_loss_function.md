@@ -4,7 +4,7 @@ A neural network framework can be seen as a collection of (i) a neural network a
 
 # Adjusting the Loss Function
 
-`GeometricMachineLearning` provides a few standard loss functions that are used as defaults [for specific neural networks](@ref "Different Neural Network Losses").
+`GeometricMachineLearning.jl` provides a few standard loss functions that are used as defaults [for specific neural networks](@ref "Different Neural Network Losses").
 
 If these standard losses do not satisfy the user's needs, it is very easy to implement custom loss functions. Adding terms to the loss function is standard practice in machine learning to either increase stability [goodfellow2016deep](@cite) or to *inform* the network about physical properties[^1] [RaissiPerdikarisKarniadakis:2019](@cite).
 

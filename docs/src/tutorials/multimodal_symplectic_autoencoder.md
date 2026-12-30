@@ -115,7 +115,7 @@ frontend. The particle states of the synthetic dataset are built with a relative
 not the network's, so Stage II also has to learn ``\Phi_{\mathrm{rel}}``. The optimizer steps the
 Stiefel leaves with
 [`FactoredStiefelAdam`](@extref GeometricOptimizers GeometricOptimizers.FactoredStiefelAdam),
-a direct tangent-space Adam of `GeometricOptimizers` that keeps each leaf on the manifold, and
+a direct tangent-space Adam of `GeometricOptimizers.jl` that keeps each leaf on the manifold, and
 all other leaves with
 [`Adam`](@extref GeometricOptimizers GeometricOptimizers.Adam). With `loss(model, ps)` the sum of
 the three terms, the training loop of the smoke mode is:

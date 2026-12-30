@@ -4,11 +4,11 @@ In general we distinguish between *losses* that are used during training of a ne
 
 ## Different Neural Network Losses
 
-`GeometricMachineLearning` has a number of loss functions implemented that can be called *standard losses*. Those are the `FeedForwardLoss` (defined in `AbstractNeuralNetworks`), the [`TransformerLoss`](@ref), the [`AutoEncoderLoss`](@ref) and the [`ReducedLoss`](@ref). How to implement custom losses is shown in a [tutorial](@ref "Adjusting the Loss Function").
+`GeometricMachineLearning.jl` has a number of loss functions implemented that can be called *standard losses*. Those are the `FeedForwardLoss` (defined in `AbstractNeuralNetworks.jl`), the [`TransformerLoss`](@ref), the [`AutoEncoderLoss`](@ref) and the [`ReducedLoss`](@ref). How to implement custom losses is shown in a [tutorial](@ref "Adjusting the Loss Function").
 
 ## A Note on Physics-Informed Neural Networks
 
-A popular trend in recent years has been considering known physical properties of the differential equation, or the entire differential equation, through the loss function [RaissiPerdikarisKarniadakis:2019](@cite). This is one way of considering physical properties, and `GeometricMachineLearning` allows for a [flexible implementation of custom losses](@ref "Adjusting the Loss Function"), but this is nonetheless discouraged. In general a neural networks consists of *three ingredients*:
+A popular trend in recent years has been considering known physical properties of the differential equation, or the entire differential equation, through the loss function [RaissiPerdikarisKarniadakis:2019](@cite). This is one way of considering physical properties, and `GeometricMachineLearning.jl` allows for a [flexible implementation of custom losses](@ref "Adjusting the Loss Function"), but this is nonetheless discouraged. In general a neural networks consists of *three ingredients*:
 
 ![The three ingredients that go into neural network-based machine learning.](https://juliagni.github.io/GeometricFigures.jl/figures/reduced-order-modeling/ingredients/ingredients_light.svg)
 ![The three ingredients that go into neural network-based machine learning.](https://juliagni.github.io/GeometricFigures.jl/figures/reduced-order-modeling/ingredients/ingredients_dark.svg)
@@ -27,7 +27,7 @@ The projection error computes how well a reduced basis, represented by the reduc
 ```math
     e_\mathrm{proj}(\mu) := \frac{|| \mathcal{R}\circ\mathcal{P}(M) - M ||}{|| M ||},
 ```
-where ``||\cdot||`` is the Frobenius norm (one could also optimize for different norms). The corresponding function in `GeometricMachineLearning` is [`projection_error`](@ref). The projection error is equivalent to [`AutoEncoderLoss`](@ref) and is used for training under that name.
+where ``||\cdot||`` is the Frobenius norm (one could also optimize for different norms). The corresponding function in `GeometricMachineLearning.jl` is [`projection_error`](@ref). The projection error is equivalent to [`AutoEncoderLoss`](@ref) and is used for training under that name.
 
 ## Reduction Error
 
@@ -38,7 +38,7 @@ e_\mathrm{red}(\mu) := \sqrt{
     \frac{\sum_{t=0}^K|| \mathbf{x}^{(t)}(\mu) - \mathcal{R}(\mathbf{x}^{(t)}_r(\mu)) ||^2}{\sum_{t=0}^K|| \mathbf{x}^{(t)}(\mu) ||^2}
 },
 ```
-where ``\mathbf{x}^{(t)}`` is the solution of the FOM at point ``t`` and ``\mathbf{x}^{(t)}_r`` is the solution of the ROM (in the reduced basis) at point ``t``. The reduction error, as opposed to the projection error, not only measures how well the solution manifold is represented by the reduced basis, but also measures how well the FOM dynamics are approximated by the ROM dynamics (via the induced vector field on the reduced basis). The corresponding function in `GeometricMachineLearning` is [`reduction_error`](@ref). The reduction error is, in contract to the projection error, typically not used during training (even though some authors are using a similar error to do so [lee2020model](@cite)).
+where ``\mathbf{x}^{(t)}`` is the solution of the FOM at point ``t`` and ``\mathbf{x}^{(t)}_r`` is the solution of the ROM (in the reduced basis) at point ``t``. The reduction error, as opposed to the projection error, not only measures how well the solution manifold is represented by the reduced basis, but also measures how well the FOM dynamics are approximated by the ROM dynamics (via the induced vector field on the reduced basis). The corresponding function in `GeometricMachineLearning.jl` is [`reduction_error`](@ref). The reduction error is, in contract to the projection error, typically not used during training (even though some authors are using a similar error to do so [lee2020model](@cite)).
 
 For a decoder whose reduced dynamics matter more than the pointwise reconstruction, [`ReducedHamiltonianLoss`](@ref) fits the states together with the gradient of the reduced Hamiltonian ``H\circ\Psi^\mathrm{dec}``, which for a symplectic decoder is the reduced vector field up to ``\mathbb{J}``.
 
