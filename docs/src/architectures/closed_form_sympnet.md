@@ -25,6 +25,51 @@ shears is then a SympNet for the time step ``h`` that is an explicit symplectic 
 four. [`ClosedFormSympNet`](@ref GeometricMachineLearning.ClosedFormSympNet) builds this network from a
 vector of [`Ridge`](@ref GeometricMachineLearning.Ridge)s.
 
+## Turaev's construction
+
+The universality of SympNets [jin2020sympnets; Section 4](@cite) is proved through Turaev's theorem
+[Turaev:2003; Theorem 2](@cite), whose constructive proof is where sums of ridges arise. The theorem is
+stated for the *Hénon-like maps*
+
+```math
+\mathcal{H}[V]: (q, p) \mapsto (p, -q + \nabla{}V(p)), \qquad V:\mathbb{R}^n\to\mathbb{R},
+```
+
+which are symplectic for every ``V``.
+
+```@eval
+Main.theorem(raw"""Let ``U\subset\mathbb{R}^{2n}`` be an open ball, ``r\geq1``, and ``F:U\to\mathbb{R}^{2n}`` a symplectic map of class ``C^r``. For every compact set ``W\subset{}U`` and every ``\varepsilon > 0`` there are polynomials ``V_1, \ldots, V_m`` on ``\mathbb{R}^n`` such that
+""" * Main.indentation * raw"""```math
+""" * Main.indentation * raw"""\|F - \mathcal{H}[V_m]\circ\cdots\circ\mathcal{H}[V_1]\|_{C^r(W)} < \varepsilon.
+""" * Main.indentation * raw"""```"""; name = "Turaev")
+```
+
+```@eval
+Main.proof(raw"""The proof of Turaev's theorem is constructive; we give its steps and leave the estimates to the reference. On ``W``, ``F`` is approximated by a composition of time-``\tau`` maps of polynomial Hamiltonians ``H``, so it suffices to approximate the time-``\tau`` map of such an ``H`` by Hénon-like maps up to ``O(\tau^2)``.
+
+""" * Main.indentation * raw"""Let ``\Omega = \mathrm{diag}(\Omega_j)`` with positive integers ``\Omega_j``, let ``H_0(q, p) = \frac{1}{2}|p|^2 + \frac{1}{2}q^T\Omega^2q``, and let ``R(s)`` be the time-``s`` map of ``H_0``. As the ``\Omega_j`` are integers, ``R(2\pi)`` is the identity. Let ``K(q, p, s) = H_0(q, p) + \tau{}V(q, s)``, with a potential ``V`` that is ``2\pi``-periodic in ``s``. The *interaction picture* writes a solution of ``K`` as ``z(s) = R(s)\xi(s)``. Since ``R(s)`` is linear and symplectic, ``\xi`` solves
+""" * Main.indentation * raw"""```math
+""" * Main.indentation * raw"""\dot{\xi} = \tau\,\mathbb{J}\nabla_\xi\big(V(R(s)\xi, s)\big),
+""" * Main.indentation * raw"""```
+""" * Main.indentation * raw"""where ``V(z, s)`` depends on ``z`` only through ``q``. The variable ``\xi`` moves at speed ``O(\tau)``, so over one period
+""" * Main.indentation * raw"""```math
+""" * Main.indentation * raw"""\xi(2\pi) = \xi(0) + 2\pi\tau\,\mathbb{J}\nabla\bar{V}(\xi(0)) + O(\tau^2), \qquad \bar{V}(\xi) = \frac{1}{2\pi}\int_0^{2\pi}V(R(s)\xi, s)\,ds,
+""" * Main.indentation * raw"""```
+""" * Main.indentation * raw"""and ``z(2\pi) = \xi(2\pi)``. Hence the time-``2\pi`` map of ``K`` is the time-``2\pi\tau`` map of ``\bar{V}`` up to ``O(\tau^2)``. For frequencies ``\Omega_j`` chosen according to the degree of ``H``, a potential ``V(q, s) = \sum_k a_k(s)q^k`` with ``2\pi\bar{V} = H`` is found in closed form, with one linear solve with a Gram matrix for each multidegree ``k``. The time-``2\pi`` map of ``K`` is then the time-``\tau`` map of ``H`` up to ``O(\tau^2)``.
+
+""" * Main.indentation * raw"""Last, the time-``2\pi`` map of ``K`` is split into symplectic Euler steps of size ``\delta``, small enough that the splitting error stays of order ``\tau^2``. Each step is the linear shear ``q \mapsto q + \delta{}p`` followed by the polynomial shear
+""" * Main.indentation * raw"""```math
+""" * Main.indentation * raw"""p \mapsto p - \delta\nabla_q\big(\tfrac{1}{2}q^T\Omega^2q + \tau{}V(q, s_i)\big).
+""" * Main.indentation * raw"""```
+""" * Main.indentation * raw"""As ``\mathcal{H}[0]^2 = -\mathrm{id}``, a shear ``p \mapsto p - \nabla{}G(q)`` equals ``\mathcal{H}[0]^2\circ\mathcal{H}[\tilde{G}]\circ\mathcal{H}[0]`` with ``\tilde{G}(x) = -G(-x)``, and conjugating it, ``\mathcal{H}[0]^{-1}\circ(\cdot)\circ\mathcal{H}[0]``, gives the shear ``q \mapsto q + \nabla{}G(p)``. So every step is a composition of Hénon-like maps with polynomial potentials, and in a SympNet it is a composition of linear and gradient layers.""")
+```
+
+A potential term ``\phi(a^Tq)`` at time ``s`` is, in the variable ``\xi``, the ridge
+``\phi\big((R(s)^T(a, 0))^T\xi\big)``, whose direction ``R(s)^T(a, 0)`` rotates through the ``(q, p)``-planes,
+and the average ``\bar{V}`` superposes ridges in a continuum of directions. A quadrature of the average
+replaces this continuum by finitely many directions ``w_i``, which gives a Hamiltonian that is a sum of
+ridges as above, and the exact shears of these ridges are the layers that `ClosedFormSympNet` composes.
+
 ## A nonseparable oscillator
 
 The Hamiltonian
