@@ -130,7 +130,7 @@ struct ClosedFormSympNet{T} <: SympNet{PowerActivation}
         dim = length(first(ridges).direction)
         all(r -> length(r.direction) == dim, ridges) ||
             throw(ArgumentError("All ridges have directions of the same length."))
-        T = promote_type((typeof(first(r.direction)) for r in ridges)...)
+        T = mapreduce(r -> eltype(r.direction), promote_type, ridges)
         rs = [Ridge(T.(r.direction), T.(r.coefficients)) for r in ridges]
         new{T}(dim, rs, _stages(T, length(rs), composition), T(bias_bound))
     end
@@ -238,8 +238,8 @@ The parameters of `Chain(arch)` for the time ``t``: the scales of the gradient l
 and all other parameters are those in closed form of [`ClosedFormSympNet`](@ref). With other `scales`, as a
 refinement of the closed form computes them, the network for ``t = 0`` is still the identity.
 
-The element type of the parameters is that of `t` and `scales`, so that a derivative in either can be taken
-with `ForwardDiff`.
+The element type of the parameters is promoted from those of `t`, `scales` and `arch`, so that a derivative in
+`t` or `scales` can be taken with `ForwardDiff`.
 """
 function closed_form_parameters(arch::ClosedFormSympNet, t::Real,
         scales::AbstractVector = closed_form_scales(arch))
@@ -251,7 +251,7 @@ function closed_form_parameters(arch::ClosedFormSympNet, t::Real,
     k = 0
     for (i, _) in arch.stages
         r = arch.ridges[i]
-        s = t * scales[(k + 1):(k + degree(r))]
+        s = t * @view(scales[(k + 1):(k + degree(r))])
         k += degree(r)
         layer_parameters = (
             layer_parameters..., _shear_parameters(T, r, s, arch.bias_bound)...)
@@ -331,7 +331,8 @@ function variational_step(
         for (βj, wj) in zip(β, w)
             zj = curve(a, ζ, h * βj)
             żj = ForwardDiff.derivative(t -> curve(a, ζ, t), h * βj)
-            S += h * wj * (dot(zj[(n + 1):end], żj[1:n]) - _hamiltonian(arch, zj))
+            S += h * wj *
+                 (dot(@view(zj[(n + 1):end]), @view(żj[1:n])) - _hamiltonian(arch, zj))
         end
         S + dot(z[(n + 1):end], ζ[1:n]) - dot(p̄, curve(a, ζ, h)[1:n])
     end
@@ -341,7 +342,8 @@ function variational_step(
         y .= ForwardDiff.gradient(x -> action(x, u[(m + n + 1):end]), x)
     end
 
-    u = vcat(ones(T, m), z[(n + 1):end], curve(a₀, z, h)[(n + 1):end])
+    # The type of the network's output is not inferred; the assertions keep it out of the unknowns and the result.
+    u = T[ones(T, m); z[(n + 1):end]; curve(a₀, z, h)[(n + 1):end]]::Vector{T}
     F!(y, u, _) = residual!(y, u)
     # A tagged Jacobian of its own: the default one of `SimpleSolvers` uses untagged duals, which cannot be
     # ordered against the derivatives in t and in x inside the residual.
@@ -353,5 +355,5 @@ function variational_step(
     y = similar(u)
     residual!(y, u)
     q₁ = curve(scales(u[1:m]), vcat(z[1:n], u[(m + 1):(m + n)]), h)[1:n]
-    (z = vcat(q₁, u[(m + n + 1):end]), residual = norm(y))
+    (z = T[q₁; u[(m + n + 1):end]]::Vector{T}, residual = norm(y))
 end

@@ -10,7 +10,7 @@ using GeometricMachineLearning: Ridge, ClosedFormSympNet, closed_form_scales,
                                 closed_form_network, variational_step
 using GeometricIntegrators: ODEProblem, SODEProblem, Gauss, Strang, TripleJump, integrate
 using GeometricOptimizers: Optimizer, OptimizerState, BFGS, solve!
-using ForwardDiff: ForwardDiff
+using GeometricMachineLearning: ForwardDiff
 using LinearAlgebra
 using Random
 using Test
