@@ -81,11 +81,11 @@ Main.theorem(raw"The flow of a Hamiltonian system is symplectic")
 Main.proof(raw"We prove this statement only for canonical Hamiltonian systems here. Consider the flow of a Hamiltonian ODE ``\varphi^t:\mathbb{R}^{2d}\to\mathbb{R}^{2d}``. Its Jacobian satisfies ``\frac{d}{dt}\nabla\varphi^t = \mathbb{J}\nabla^2H(\varphi^t)\nabla\varphi^t``, so we have:
 " * Main.indentation * raw"```math
 " * Main.indentation * raw"\begin{aligned}
-" * Main.indentation * raw"    \frac{d}{dt}\left( (\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t \right)  & = (\mathbb{J}\nabla^2H\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t + (\nabla\varphi^t)^T\mathbb{J}\mathbb{J}\nabla^2H\nabla\varphi^t \\
-" * Main.indentation * raw"        & = (\nabla\varphi^t)^T\nabla^2H\nabla\varphi^t - (\nabla\varphi^t)^T\nabla^2H\nabla\varphi^t = \mathbb{O},
+" * Main.indentation * raw"    \frac{d}{dt}\left( (\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t \right)  & = (\mathbb{J}\nabla^2H(\varphi^t)\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t + (\nabla\varphi^t)^T\mathbb{J}\mathbb{J}\nabla^2H(\varphi^t)\nabla\varphi^t \\
+" * Main.indentation * raw"        & = (\nabla\varphi^t)^T\nabla^2H(\varphi^t)\nabla\varphi^t - (\nabla\varphi^t)^T\nabla^2H(\varphi^t)\nabla\varphi^t = \mathbb{O},
 " * Main.indentation * raw"\end{aligned}
 " * Main.indentation * raw"```
-" * Main.indentation * raw"because ``\nabla^2H`` is symmetric, ``\mathbb{J}^T\mathbb{J} = \mathbb{I}`` and ``\mathbb{J}\mathbb{J} = -\mathbb{I}``. So ``(\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t`` keeps its value ``\mathbb{J}`` at ``t=0``, where ``\nabla\varphi^0 = \mathbb{I}``. This computation holds for all points on the domain on which ``H`` is defined and ``\varphi^t`` is symplectic.")
+" * Main.indentation * raw"because ``\nabla^2H`` is symmetric, ``\mathbb{J}^T\mathbb{J} = \mathbb{I}`` and ``\mathbb{J}\mathbb{J} = -\mathbb{I}``. So ``(\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t`` keeps its value ``\mathbb{J}`` at ``t=0``, where ``\nabla\varphi^0 = \mathbb{I}``. This computation holds at every point of the domain of ``H``, so ``\varphi^t`` is symplectic there.")
 ```
 
 The discipline of finding numerical approximations of flows ``\varphi^t`` such that these numerical approximations also preserve certain properties of that flow (such as symplecticity) is referred to as *structure-preserving numerical integration* or *geometric numerical integration* [hairer2006geometric](@cite). The `Julia` library `GeometricIntegrators` [Kraus:2020:GeometricIntegrators](@cite) offers a wide array of such geometric numerical integrators for a broad class of systems (not just canonical Hamiltonian systems).

@@ -19,22 +19,22 @@ Similar to energy conservation of standard Hamiltonian systems, lpH systems have
 ```@eval
 Main.definition(raw"The **energy balance equation** of a lpH system is:
 " * Main.indentation * raw"```math
-" * Main.indentation * raw"\frac{d}{dt}H(z(t)) \leq y(t)^Tu(t).
+" * Main.indentation * raw"\frac{d}{dt}H(\hat{z}(t)) \leq y(t)^Tu(t).
 " * Main.indentation * raw"```
-" * Main.indentation * raw"If we further have ``R = 0,`` then the inequality becomes an equality.")
+" * Main.indentation * raw"If we further have ``\hat{R} = 0,`` then the inequality becomes an equality.")
 ```
 
 ```@eval
-Main.proof(raw"""We evaluate the derivative of ``H(z(t))`` with respect to ``t``:
+Main.proof(raw"""We evaluate the derivative of ``H(\hat{z}(t))`` with respect to ``t``:
 """ * Main.indentation * raw"""```math
 """ * Main.indentation * raw"""\begin{aligned}
-""" * Main.indentation * raw"""\frac{d}{dt}H(\varphi^t(z_0))& = \nabla{}H(\varphi^t(z_0))\frac{d}{dt}\varphi^t(z_0) \\
-""" * Main.indentation * raw"""                             & = \nabla{}H(z(t))(\mathbb{J} - R)\nabla{}H(z(t)) + (\nabla{}H(z(t)))^TBu(t) \\
-""" * Main.indentation * raw"""                             & = -(\nabla{}H(z(t)))^TR\nabla{}H(z(t)) + \underbrace{(\nabla{H}(z(t)))^TB}_{y(t)^T}u(t) \\
-""" * Main.indentation * raw"""                             & \leq y(t)^Tu(t),
+""" * Main.indentation * raw"""\frac{d}{dt}H(\hat{z}(t)) & = (\nabla{}H(\hat{z}(t)))^T\dot{\hat{z}}(t) \\
+""" * Main.indentation * raw"""                          & = (\nabla{}H(\hat{z}(t)))^T(\mathbb{J}_{2N} - \hat{R})\nabla{}H(\hat{z}(t)) + (\nabla{}H(\hat{z}(t)))^T\hat{B}u(t) \\
+""" * Main.indentation * raw"""                          & = -(\nabla{}H(\hat{z}(t)))^T\hat{R}\nabla{}H(\hat{z}(t)) + \underbrace{(\nabla{H}(\hat{z}(t)))^T\hat{B}}_{y(t)^T}u(t) \\
+""" * Main.indentation * raw"""                          & \leq y(t)^Tu(t),
 """ * Main.indentation * raw"""\end{aligned}
 """ * Main.indentation * raw"""```
-""" * Main.indentation * raw"""where we used that ``R`` is symmetric and positive semi-definite in the last step.""")
+""" * Main.indentation * raw"""where we used that ``\mathbb{J}_{2N}`` is skew-symmetric in the third line, and that ``\hat{R}`` is symmetric and positive semi-definite in the last step.""")
 ```
 
 The analogue to the [Poisson tensor](@ref "Symplectic Systems") for lpH systems are so-called *Dirac structures*:
