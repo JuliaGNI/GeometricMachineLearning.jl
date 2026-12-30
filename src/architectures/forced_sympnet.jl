@@ -15,7 +15,7 @@ forcing to it:
 ```
 
 where ``\nabla V`` is the gradient layer's update and ``f`` the forcing layer's network, which reads
-``z`` — ``q``, ``p`` or ``[q; p]``, as `forcing_type` says. A forced SympNet takes no parameters of
+``z``: ``q``, ``p`` or ``[q; p]``, as `forcing_type` says. A forced SympNet takes no parameters of
 the system: the forcing reads the state only. It is a `NeuralNetworkIntegrator` and not a
 [`SympNet`](@ref): the forcing is in general not symplectic, which is what lets it model a
 non-conservative system.

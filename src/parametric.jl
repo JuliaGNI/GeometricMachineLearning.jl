@@ -79,9 +79,9 @@ end
 Apply the `Chain` `model` with the network parameters `ps` to the input `x` and the parameters `μ`
 of the system.
 
-`x` is one sample — a vector, or a `(q, p)` named tuple of vectors — with one `μ`, an
-`OptionalParameters`. Or `x` is a batch of `k` samples — a `2d × 1 × k` tensor, or a `(q, p)` named
-tuple of `d × 1 × k` tensors — with a vector of `k` values of `μ`, one per sample, as a
+`x` is one sample (a vector, or a `(q, p)` named tuple of vectors) with one `μ`, an
+`OptionalParameters`. Or `x` is a batch of `k` samples (a `2d × 1 × k` tensor, or a `(q, p)` named
+tuple of `d × 1 × k` tensors) with a vector of `k` values of `μ`, one per sample, as a
 `ParametricDataLoader` draws them. A batch holds at least one sample. The output has the
 shape of the input.
 

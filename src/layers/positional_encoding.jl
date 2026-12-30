@@ -14,8 +14,8 @@ geometrically, so a pair of rows encodes the position at one wavelength. The sho
 ``2\pi``; the longest approaches the ``10000\cdot2\pi`` of the paper only as ``d`` grows, and at
 ``d = 4`` it is ``100\cdot2\pi``.
 
-Positions are counted from zero — the paper writes only "`pos` is the position" and gives no base,
-and zero is the standard reading — so the first column is
+Positions are counted from zero (the paper writes only "`pos` is the position" and gives no base,
+and zero is the standard reading), so the first column is
 ``(0, 1, 0, 1, \ldots)``.
 
 # Examples
@@ -76,7 +76,7 @@ A layer that adds the sinusoidal positional encoding of [vaswani2017attention](@
 
 It has no parameters. The sequence length is read from the input's second axis at every call rather
 than fixed at construction, because a transformer here takes the sequence length from its data and
-not from its architecture — the same network is applied to trajectories of different lengths. The
+not from its architecture: the same network is applied to trajectories of different lengths. The
 encoding matrix is therefore built per call, on the backend of the input, which costs one
 `dim × seq_length` allocation, and a second for the sum.
 

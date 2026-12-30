@@ -61,7 +61,7 @@ Main.proof(raw"""The symplectic autoencoder is a composition of ``G``-SympNet la
 """ * Main.indentation * raw"""for the ``G``-SympNet layers, where we assumed that ``\psi`` only changes the ``q`` component. Because these matrices are square, the inverse ``(\nabla\psi)^+ = (\nabla\psi)^{-1}`` is unique.""")
 ```
 
-The SympNet layers in the symplectic autoencoder operate in *intermediate dimensions* (as well as the input and output dimensions). In the following we explain how `GeometricMachineLearning` computes those intermediate dimensions. 
+The SympNet layers in the symplectic autoencoder operate in *intermediate dimensions* (as well as the input and output dimensions). In the following we explain how `GeometricMachineLearning.jl` computes those intermediate dimensions. 
 
 ## Intermediate Dimensions
 

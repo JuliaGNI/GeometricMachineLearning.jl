@@ -4,7 +4,7 @@ In this chapter we build, starting from the neural network layers introduced in 
 
 # `NeuralNetwork`s in `GeometricMachineLearning`
 
-`GeometricMachineLearning` inherits some functionality from another `Julia` package called [`AbstractNeuralNetworks`](https://github.com/JuliaGNI/AbstractNeuralNetworks.jl). How these two packages interact is shown in the figure below for the example of the [SympNet](@ref "SympNet Architecture")[^1]:
+`GeometricMachineLearning.jl` inherits some functionality from another `Julia` package called [`AbstractNeuralNetworks.jl`](https://github.com/JuliaGNI/AbstractNeuralNetworks.jl). How these two packages interact is shown in the figure below for the example of the [SympNet](@ref "SympNet Architecture")[^1]:
 
 [^1]: The section on SympNets also contains an explanation of all the `struct`s and `type`s described in this section here.
 
@@ -47,4 +47,4 @@ and we see that it consists of two layers: a [`GradientLayerQ`](@ref) and a [`Gr
 
 ## Saving and Loading
 
-With HDF5 loaded, `AbstractNeuralNetworks` has `save` and `load` methods for `NeuralNetwork`: `save(filename, nn)` writes the parameters of `nn`, and `load(NeuralNetwork, filename, arch)` reads them back into a network for `arch` on the CPU; `changebackend(backend, nn)` then moves it to a device. Writing and reading the parameter set itself belongs to `NeuralNetworkParameters`; the structured parameter types (`StiefelManifold`, `SymmetricMatrix`, `SkewSymMatrix`, …) come back as themselves because `GeometricOptimizers`, which owns them, registers how each is rebuilt. Passing a prototype parameter set to `load`, as `load(NeuralNetwork, filename, arch, prototype)`, rebuilds against it and needs no registration at all.
+With `HDF5.jl` loaded, `AbstractNeuralNetworks.jl` has `save` and `load` methods for `NeuralNetwork`: `save(filename, nn)` writes the parameters of `nn`, and `load(NeuralNetwork, filename, arch)` reads them back into a network for `arch` on the CPU; `changebackend(backend, nn)` then moves it to a device. Writing and reading the parameter set itself belongs to `NeuralNetworkParameters.jl`; the structured parameter types (`StiefelManifold`, `SymmetricMatrix`, `SkewSymMatrix`, …) come back as themselves because `GeometricOptimizers.jl`, which owns them, registers how each is rebuilt. Passing a prototype parameter set to `load`, as `load(NeuralNetwork, filename, arch, prototype)`, rebuilds against it and needs no registration at all.

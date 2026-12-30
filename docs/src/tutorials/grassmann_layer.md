@@ -19,7 +19,7 @@ So assume that we are given data on a nonlinear manifold:
 and ``\mathrm{dim}(\mathcal{M}) = n.`` We want to obtain additional data on this manifold by sampling from an ``n``-dimensional distribution. Here we do not want to identify an isomorphism ``\mathbb{R}^n \overset{\approx}{\to} \mathcal{M}`` (as is the case with [autoencoders](@ref "General Workflow") for example), but find a mapping from a distribution on ``\mathbb{R}^n`` to a distribution on ``\mathcal{M}``. This is where the Grassmann manifold is useful: each element ``V`` of the Grassmann manifold is an ``n``-dimensional subspace of ``\mathbb{R}^N`` from which we can easily sample. We can then construct a mapping from this space ``V`` onto a space that contains the data points ``\mathcal{D}``. 
 
 ```@eval
-Main.remark(raw"This example for learning weights on a Grassmann manifold also shows how `GeometricMachineLearning` can be used together with other packages. Here we use the *Wasserstein distance* from the package `BrenierTwoFluid` for example.")
+Main.remark(raw"This example for learning weights on a Grassmann manifold also shows how `GeometricMachineLearning.jl` can be used together with other packages. Here we use the *Wasserstein distance* from the package `BrenierTwoFluid.jl` for example.")
 ```
 
 ## Graph of Rosenbrock Function as Example
@@ -267,7 +267,7 @@ optimizer = TrainingOptimizer(nn.params; algorithm = Adam(), linesearch = 1e-1)
 nothing # hide
 ```
 
-So we use `Zygote` [Zygote.jl-2018](@cite) to compute ``\nabla_\theta\mathcal{NN}`` and we use `compute_wasserstein_gradient` to obtain ``\nabla{}W_2``. We can now train our network:
+So we use `Zygote.jl` [Zygote.jl-2018](@cite) to compute ``\nabla_\theta\mathcal{NN}`` and we use `compute_wasserstein_gradient` to obtain ``\nabla{}W_2``. We can now train our network:
 
 ```@example rosenbrock
 using GeometricMachineLearning: params # hide

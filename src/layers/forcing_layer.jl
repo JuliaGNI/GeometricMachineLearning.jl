@@ -28,7 +28,7 @@ end
 @doc raw"""
     ForcingLayer <: AbstractExplicitLayer
 
-A layer that adds a non-conservative term — a forcing or a dissipation — to the ``p`` component of
+A layer that adds a non-conservative term (a forcing or a dissipation) to the ``p`` component of
 the state, and leaves the ``q`` component unchanged.
 
 A forcing enters the ``\dot{p}`` equation, so every forcing layer adds to ``p``. The three types of

@@ -185,7 +185,7 @@ Looking at the training errors, we can see that the network with the skew-symmet
 
 Before we can use the trained neural networks for prediction we have to make them [`TransformerIntegrator`](@ref)s or [`NeuralNetworkIntegrator`](@ref)s[^1]:
 
-[^1]: Here we have to use the architectures [`GeometricMachineLearning.DummyTransformer`](@ref) and [`GeometricMachineLearning.DummyNNIntegrator`](@ref) to reformulate the three neural networks defined here as [`NeuralNetworkIntegrator`](@ref)s or [`TransformerIntegrator`](@ref)s. These *dummy architectures* can be used if the user wants to specify new neural network integrators that are not yet defined in `GeometricMachineLearning`. 
+[^1]: Here we have to use the architectures [`GeometricMachineLearning.DummyTransformer`](@ref) and [`GeometricMachineLearning.DummyNNIntegrator`](@ref) to reformulate the three neural networks defined here as [`NeuralNetworkIntegrator`](@ref)s or [`TransformerIntegrator`](@ref)s. These *dummy architectures* can be used if the user wants to specify new neural network integrators that are not yet defined in `GeometricMachineLearning.jl`. 
 
 ```@example volume_preserving_attention
 initial_condition = dl.input[:, 1:seq_length, 2]

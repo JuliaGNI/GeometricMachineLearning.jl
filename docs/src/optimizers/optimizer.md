@@ -1,17 +1,17 @@
 # Training a Neural Network in `GeometricMachineLearning`
 
-The general framework for optimization on homogeneous spaces — the Riemannian gradient, the lift to
+The general framework for optimization on homogeneous spaces (the Riemannian gradient, the lift to
 the global tangent space ``\mathfrak{g}^\mathrm{hor}``, the optimizer cache, the retraction and the
-global section — belongs to `GeometricOptimizers` and is described in its documentation, under
+global section) belongs to `GeometricOptimizers.jl` and is described in its documentation, under
 [Optimization on Homogeneous Spaces](@extref GeometricOptimizers :doc:`manifold_optimizers`) and
-[Retractions](@extref GeometricOptimizers :doc:`retractions`). The training step itself is
-`GeometricOptimizers`' too: its
+[Retractions](@extref GeometricOptimizers :doc:`retractions`). The training step itself belongs to
+`GeometricOptimizers.jl` too: its
 [`TrainingOptimizer`](@extref GeometricOptimizers GeometricOptimizers.TrainingOptimizer), which
-`GeometricMachineLearning` re-exports, steps a whole parameter set with a gradient the caller
-computed, and applies the right update to each leaf — a retraction for a weight on a manifold,
+`GeometricMachineLearning.jl` re-exports, steps a whole parameter set with a gradient the caller
+computed, and applies the right update to each leaf: a retraction for a weight on a manifold,
 ordinary arithmetic for a Euclidean one. It is built on the parameters of a network, `nn.params`.
 
-What `GeometricMachineLearning` adds is the part that is about *neural networks*: [`train!`](@ref),
+What `GeometricMachineLearning.jl` adds is the part that is about *neural networks*: [`train!`](@ref),
 which draws the minibatches of a data loader over epochs, computes the gradient of the loss on each
 with automatic differentiation or a symbolic pullback, and takes one step per minibatch.
 

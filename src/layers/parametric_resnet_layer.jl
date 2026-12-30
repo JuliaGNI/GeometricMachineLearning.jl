@@ -13,12 +13,12 @@ computes
 where ``\mu`` are the system parameters. ``W_\mathrm{up}`` is therefore
 ``\mathrm{width}\times(\mathrm{dim} + |\mu|)`` wide, and without system parameters the map is that
 of a [`WideResNetLayer`](@ref) with the same width and weights. The input is a vector, a matrix of
-samples, a tensor of samples, or a `(q, p)` pair of any of these, with one `μ` — the forms that
+samples, a tensor of samples, or a `(q, p)` pair of any of these, with one `μ`: the forms that
 [`WideResNetLayer`](@ref) takes.
 
 # Keyword arguments
 
-- `parameters = NullParameters()`: a `NamedTuple` of system parameters, used only for its *shape* —
+- `parameters = NullParameters()`: a `NamedTuple` of system parameters, used only for its *shape*;
   the layer stores the resulting `NeuralNetworkParameters.ParameterLayout` and the flattened length,
   and the values are supplied per call.
 - `return_parameters = false`: whether to pass the system parameters on to the next layer beside the

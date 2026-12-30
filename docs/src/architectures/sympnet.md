@@ -1,6 +1,6 @@
 # SympNet Architecture
 
-This section discusses the symplectic neural network (SympNet) architecture and its implementation in `GeometricMachineLearning`.
+This section discusses the symplectic neural network (SympNet) architecture and its implementation in `GeometricMachineLearning.jl`.
 
 ## Principle
 
@@ -22,9 +22,9 @@ SympNets can be viewed as a *symplectic integrator* or symplectic one-step metho
 ```math
 \begin{pmatrix} q^{(0)} \\ p^{(0)} \end{pmatrix}, \begin{pmatrix} \tilde{q}^{(1)} \\ \tilde{p}^{(1)} \end{pmatrix}, \cdots \begin{pmatrix} \tilde{q}^{(n)} \\ \tilde{p}^{(n)} \end{pmatrix}.
 ```
-The tilde in the above equation indicates *predicted data*. With standard SympNets[^2] the time step between predictions is not a parameter we can choose but is related to the *temporal frequency of the training data*. This means that if data is recorded in an interval of e.g. 0.1 seconds, then this will be the time step of our integrator.
+The tilde in the above equation indicates *predicted data*. With standard SympNets[^2] the time step between predictions is not a parameter we can choose but is related to the *temporal frequency of the training data*. This means that if data are recorded in an interval of e.g. 0.1 seconds, then this will be the time step of our integrator.
 
-[^2]: Recently an approach [horn2025generalized](@cite) has been proposed that makes explicitly specifying the time step possible by viewing SympNets as a subclass of so-called "Generalized Hamiltonian Neural Networks". Hamiltonian neural networks are implemented in [HamiltonianNeuralNetworks.jl](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest/).
+[^2]: Recently an approach [horn2025generalized](@cite) has been proposed that makes explicitly specifying the time step possible by viewing SympNets as a subclass of so-called "Generalized Hamiltonian Neural Networks". Hamiltonian neural networks are implemented in [`HamiltonianNeuralNetworks.jl`](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest/).
 
 SympNets preserve symplecticity by exploiting the ``(q, p)`` structure of the system. This is visualized below:
 
@@ -219,7 +219,7 @@ The universal approximation theorems state that we can, in principle, get arbitr
 
 To train the SympNet, one needs data along a trajectory such that the model is trained to perform an integration. The loss function is defined as[^6]:
 
-[^6]: This loss function is implemented as `FeedForwardLoss` in `AbstractNeuralNetworks`.
+[^6]: This loss function is implemented as `FeedForwardLoss` in `AbstractNeuralNetworks.jl`.
 
 ```math
 \mathrm{loss}(z^\mathrm{c}, z^\mathrm{p}) = \frac{|| z^\mathrm{c} - z^\mathrm{p} ||}{|| z^\mathrm{c} ||},

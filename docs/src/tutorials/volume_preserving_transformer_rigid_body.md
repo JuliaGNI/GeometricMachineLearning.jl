@@ -35,7 +35,7 @@ const timespan = (0., 20.)
 nothing # hide
 ```
 
-The rigid body is implemented in [`GeometricProblems`](https://github.com/JuliaGNI/GeometricProblems.jl):
+The rigid body is implemented in [`GeometricProblems.jl`](https://github.com/JuliaGNI/GeometricProblems.jl):
 
 ```@example rigid_body
 using GeometricMachineLearning # hide
@@ -170,7 +170,7 @@ Note that we set the keyword `skew_sym` to `false` here. This is different from 
 ```@eval
 Main.remark(raw"The two plain `julia` fences on this page are shown and **not run** when the
 " * Main.indentation * raw"documentation is built: the first selects a GPU backend, and the second is the training,
-" * Main.indentation * raw"which took hours on one. The block after each is what the build actually executes -- the CPU
+" * Main.indentation * raw"which took hours on one. The block after each is what the build actually executes: the CPU
 " * Main.indentation * raw"backend, and the committed network parameters loaded from the `.h5` files beside this page
 " * Main.indentation * raw"(`transformer_rigid_body_nn_vpff.h5`, `transformer_rigid_body_nn_vpt.h5`, and
 " * Main.indentation * raw"`transformer_rigid_body_nn_st.h5`). **Provenance:** these `.h5` weights were produced with

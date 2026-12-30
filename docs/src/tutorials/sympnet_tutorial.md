@@ -4,12 +4,12 @@ In this chapter we use neural networks as symplectic integrators. We first show 
 
 # SympNets with `GeometricMachineLearning`
 
-This section serves as a short introduction into using [SympNets](@ref "SympNet Architecture") with `GeometricMachineLearning`. 
+This section serves as a short introduction into using [SympNets](@ref "SympNet Architecture") with `GeometricMachineLearning.jl`. 
 
 
 ## Loss function
 
-The `FeedForwardLoss` is the default choice used in `GeometricMachineLearning` for training SympNets, this can however be changed or [tweaked](@ref "Adjusting the Loss Function").
+The `FeedForwardLoss` is the default choice used in `GeometricMachineLearning.jl` for training SympNets, this can however be changed or [tweaked](@ref "Adjusting the Loss Function").
 
 ## Training a Harmonic Oscillator
 
@@ -18,7 +18,7 @@ Here we begin with a simple example, the harmonic oscillator, the Hamiltonian of
 H:(q,p)\in\mathbb{R}^2 \mapsto \frac{1}{2}p^2 + \frac{1}{2}q^2 \in \mathbb{R}.
 ```
 
-Here we take the ODE from [`GeometricProblems`](https://github.com/JuliaGNI/GeometricProblems.jl) and integrate it with `GeometricIntegrators` [Kraus:2020:GeometricIntegrators](@cite):
+Here we take the ODE from [`GeometricProblems.jl`](https://github.com/JuliaGNI/GeometricProblems.jl) and integrate it with `GeometricIntegrators.jl` [Kraus:2020:GeometricIntegrators](@cite):
 
 ```@example sympnet
 import GeometricProblems.HarmonicOscillator as ho
@@ -57,7 +57,7 @@ nothing # hide
 
 Next we specify the architectures[^1]: 
 
-[^1]: `GeometricMachineLearning` provides useful defaults for all parameters, but they can still be specified manually; which is what we are doing here. Details on these parameters can be found in the docstrings for [`GSympNet`](@ref) and [`LASympNet`](@ref).
+[^1]: `GeometricMachineLearning.jl` provides useful defaults for all parameters, but they can still be specified manually; which is what we are doing here. Details on these parameters can be found in the docstrings for [`GSympNet`](@ref) and [`LASympNet`](@ref).
 
 ```@example sympnet
 const upscaling_dimension = 2

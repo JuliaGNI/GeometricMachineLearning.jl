@@ -1,7 +1,7 @@
 # The Data Loader 
 
-The `DataLoader` that `GeometricMachineLearning` re-exports from
-[ReducedComplexityModeling.jl](https://github.com/JuliaRCM/ReducedComplexityModeling.jl) is designed
+The `DataLoader` that `GeometricMachineLearning.jl` re-exports from
+[`ReducedComplexityModeling.jl`](https://github.com/JuliaRCM/ReducedComplexityModeling.jl) is designed
 to make training convenient. 
 
 The data loader can be called with various types of arrays as input, for example a [snapshot matrix](@ref "Snapshot Matrix"):
@@ -159,9 +159,9 @@ Here the sampling is performed over the second axis (the *time step dimension*) 
 
 ## Library Functions
 
-`DataLoader`, `Batch` and the loader's routines — `number_of_batches`,
+`DataLoader`, `Batch` and the loader's routines (`number_of_batches`,
 `convert_input_and_batch_indices_to_array`, `accuracy`, `assign_output_estimate` and
-`ParametricDataLoader` — are `ReducedComplexityModeling`'s, and
+`ParametricDataLoader`) belong to `ReducedComplexityModeling.jl`, and
 [that package's manual](https://juliarcm.github.io/ReducedComplexityModeling.jl/stable/) documents
 them. This package re-exports the first two, so `using GeometricMachineLearning` alone gives both.
 

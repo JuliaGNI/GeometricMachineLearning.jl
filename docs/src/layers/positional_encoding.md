@@ -12,7 +12,7 @@ P_{2j+2,\,i} = \cos\left(\frac{i - 1}{10000^{2j/d}}\right),
 
 with ``d`` the feature dimension. Each pair of rows encodes the position at one wavelength, and the
 wavelengths grow geometrically from ``2\pi`` towards the ``10000\cdot2\pi`` of the paper, which they
-approach only as ``d`` grows — at ``d = 4`` the longest is ``100\cdot2\pi``. Distant positions are
+approach only as ``d`` grows: at ``d = 4`` the longest is ``100\cdot2\pi``. Distant positions are
 therefore distinguished by the slow rows and neighbouring ones by the fast rows.
 
 ## Why it is off by default
@@ -25,14 +25,14 @@ So [`Transformer`](@ref) takes `positional_encoding = false` unless asked otherw
 ## It does not disturb the geometry
 
 The layer adds a constant, so its Jacobian is the identity. A structure-preserving architecture with
-this layer in front therefore preserves exactly what it preserved without it — a
+this layer in front therefore preserves exactly what it preserved without it: a
 [`LinearSymplecticTransformer`](@ref) stays symplectic, a [`VolumePreservingTransformer`](@ref)
 stays volume-preserving. The test suite asserts the Jacobian claim directly; the two compositions
 follow from it.
 
 The layer holds no parameters, and the sequence length is read from the input at every call rather
 than fixed when the layer is built, because a network here is applied to trajectories of whatever
-length the data has.
+length the data have.
 
 ```@docs
 PositionalEncoding
