@@ -20,6 +20,8 @@ const NON_PUBLIC_QUALIFIED = (
     :dim,                         # AbstractNeuralNetworks
     :zeros,                       # KernelInterface (via KernelAbstractions)
     :jacobian!,                   # ForwardDiff
+    :derivative,                  # ForwardDiff
+    :gradient,                    # ForwardDiff
     :JacobianResult,              # DiffResults
     :jacobian,                    # DiffResults
     :value,                       # DiffResults

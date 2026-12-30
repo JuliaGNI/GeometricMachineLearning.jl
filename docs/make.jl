@@ -215,6 +215,7 @@ _architectures = "Architectures" => [
     "Symplectic Autoencoders" => "architectures/symplectic_autoencoder.md",
     "Neural Network Integrators" => "architectures/neural_network_integrators.md",
     "SympNet" => "architectures/sympnet.md",
+    "SympNets with Weights in Closed Form" => "architectures/closed_form_sympnet.md",
     "Volume-Preserving FeedForward" => "architectures/volume_preserving_feedforward.md",
     "Standard Transformer" => "architectures/transformer.md",
     "Volume-Preserving Transformer" => "architectures/volume_preserving_transformer.md",
