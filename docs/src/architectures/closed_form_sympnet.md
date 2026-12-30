@@ -35,7 +35,15 @@ stated for the *Hénon-like maps*
 \mathcal{H}[V]: (q, p) \mapsto (p, -q + \nabla{}V(p)), \qquad V:\mathbb{R}^n\to\mathbb{R},
 ```
 
-which are symplectic for every ``V``.
+which are symplectic for every ``V``. The estimate in the proof of Turaev's theorem that bounds the
+error of a composition of layers by a weighted sum of the errors of the layers does not hold in ``C^r`` for
+``r\geq1``, even after a missing term is added, and a counterexample with ``r = 1`` and two layers is given in
+[janik2025time; Section 3](@cite). The derivatives of a composition carry the further terms of Faà di Bruno's
+formula; the correction keeps the partial compositions in a compact neighbourhood of the exact orbit and their
+derivatives in a compact set, and bounds these terms with constants that depend on the two sets
+[janik2025time; Lemmas 2 to 5](@cite). The resulting estimate, whose constant does not depend on the number of
+layers [janik2025time; Theorem 3 and Corollary 2](@cite), takes the place of Turaev's, and the rest of the proof
+is unchanged.
 
 ```@eval
 Main.theorem(raw"""Let ``U\subset\mathbb{R}^{2n}`` be an open ball, ``r\geq1``, and ``F:U\to\mathbb{R}^{2n}`` a symplectic map of class ``C^r``. For every compact set ``W\subset{}U`` and every ``\varepsilon > 0`` there are polynomials ``V_1, \ldots, V_m`` on ``\mathbb{R}^n`` such that
@@ -45,7 +53,7 @@ Main.theorem(raw"""Let ``U\subset\mathbb{R}^{2n}`` be an open ball, ``r\geq1``, 
 ```
 
 ```@eval
-Main.proof(raw"""The proof of Turaev's theorem is constructive; we give its steps and leave the estimates to the reference. On ``W``, ``F`` is approximated by a composition of time-``\tau`` maps of polynomial Hamiltonians ``H``, so it suffices to approximate the time-``\tau`` map of such an ``H`` by Hénon-like maps up to ``O(\tau^2)``.
+Main.proof(raw"""The proof of Turaev's theorem is constructive; we give its steps and leave the estimates to the reference. On ``W``, ``F`` is approximated by a composition of time-``\tau`` maps of polynomial Hamiltonians ``H``, so, with the corrected estimate for compositions stated above the theorem, it suffices to approximate the time-``\tau`` map of such an ``H`` by Hénon-like maps up to ``O(\tau^2)``.
 
 """ * Main.indentation * raw"""Let ``\Omega = \mathrm{diag}(\Omega_j)`` with positive integers ``\Omega_j``, let ``H_0(q, p) = \frac{1}{2}|p|^2 + \frac{1}{2}q^T\Omega^2q``, and let ``R(s)`` be the time-``s`` map of ``H_0``. As the ``\Omega_j`` are integers, ``R(2\pi)`` is the identity. Let ``K(q, p, s) = H_0(q, p) + \tau{}V(q, s)``, with a potential ``V`` that is ``2\pi``-periodic in ``s``. The *interaction picture* writes a solution of ``K`` as ``z(s) = R(s)\xi(s)``. Since ``R(s)`` is linear and symplectic, ``\xi`` solves
 """ * Main.indentation * raw"""```math
