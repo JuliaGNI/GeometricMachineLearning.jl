@@ -87,6 +87,7 @@ const TESTS = [
         "Check parameterlength" => "architectures/check_parameterlengths.jl",
         "SympNet integrator" => "architectures/sympnet_integrator.jl",
         "ForcedSympNet: layers, forcing and training" => "architectures/forced_sympnet.jl",
+        "ClosedFormSympNet: ridge flows, variational step and collocation" => "architectures/closed_form_sympnet.jl",
         "PSD tests" => "architectures/psd_architecture_tests.jl",
         "PODArch" => "architectures/pod.jl",
         "SymplecticAutoencoder tests" => "architectures/symplectic_autoencoder_tests.jl",

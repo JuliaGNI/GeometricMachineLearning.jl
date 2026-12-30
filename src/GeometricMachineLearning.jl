@@ -26,6 +26,8 @@ using Random
 using Zygote
 using ForwardDiff
 import DiffResults
+# `NewtonSolver` and `solve!` for the per-step solve of `variational_step`, called qualified.
+import SimpleSolvers
 
 # The manifolds, the structured matrix types, the global sections and the retractions are
 # `GeometricOptimizers`': the same objects, so upstream's machinery dispatches on them and the
@@ -203,6 +205,7 @@ include("architectures/transformer_integrator.jl")
 include("architectures/standard_transformer_integrator.jl")
 include("architectures/sympnet.jl")
 include("architectures/forced_sympnet.jl")
+include("architectures/closed_form_sympnet.jl")
 include("architectures/autoencoder.jl")
 include("architectures/symplectic_autoencoder.jl")
 include("architectures/pod.jl")
@@ -216,6 +219,10 @@ export SympNet, LASympNet, GSympNet
 # The forced SympNet and the forcing layers are public and not exported; they are reached as
 # `GeometricMachineLearning.ForcedSympNet` and the like.
 public ForcedSympNet, ForcingLayer, ForcingLayerQ, ForcingLayerP, ForcingLayerQP
+# The SympNet with weights in closed form is public and not exported, like the forced SympNet.
+public Ridge, ClosedFormSympNet, closed_form_scales, closed_form_parameters,
+       closed_form_network,
+       variational_step
 export ClassificationTransformer, ClassificationLayer
 export VolumePreservingFeedForward
 export SymplecticAutoencoder, PSDArch, PODArch, StandardAutoencoder
