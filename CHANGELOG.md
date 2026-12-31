@@ -53,6 +53,10 @@ breaking release).
   `transformer_rigid_body_nn_vpff.h5`, `transformer_rigid_body_nn_vpt.h5` and
   `transformer_rigid_body_nn_st.h5`) come from the `GeometricOptimizers < 0.10.4` per-minibatch
   `AdamOptimizerWithDecay` schedule (converted from `.jld2` without retraining).
+- **`scripts/reproduction/volume_preserving_feedforward/rigid_body.jl` passes the state vector
+  `ic.q` to `GeometricProblems.RigidBody.odeproblem`.** `numerical_solution` passed the named
+  tuple `ic`, which `odeproblem` rejects as a state vector of length 1; the script now runs end to
+  end in smoke mode (#447).
 
 ## [0.10.3] — 2026-12-21
 
