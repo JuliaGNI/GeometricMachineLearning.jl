@@ -57,7 +57,7 @@ loss_array₁ = train!(nn, o, dl, batch, n_epochs)
 ic = (q = [sin(1.1), 0.0, cos(1.1)],)
 
 function numerical_solution(sys_dim::Int, t_integration::Int, timestep::Real, ic::NamedTuple)
-    validation_problem = odeproblem(ic; timespan = (0.0, t_integration),
+    validation_problem = odeproblem(ic.q; timespan = (0.0, t_integration),
         timestep = timestep, parameters = default_parameters())
     sol = integrate(validation_problem, ImplicitMidpoint())
 
