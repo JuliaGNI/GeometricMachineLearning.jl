@@ -10,7 +10,9 @@
 # `Metal.functional()` is false.
 #
 # `Float32` throughout, because Metal has no `Float64`. Scalar indexing is turned off, so a product
-# that reads an array one element at a time raises instead of answering slowly.
+# that reads an array one element at a time raises instead of answering slowly. That holds only for
+# arrays in private storage, which `test/Project.toml` makes Metal's default; the first testset
+# checks that it is.
 
 using GeometricMachineLearning
 using GeometricMachineLearning: _mul, tensor_tensor_mul, tensor_cayley
@@ -31,6 +33,13 @@ if Metal.functional()
 
     const backend = MetalBackend()
     const T = Float32
+
+    @testset "Metal arrays are in private storage and refuse scalar indexing" begin
+        x = MtlArray(zeros(T, 2))
+        @test Metal.storagemode(x) === Metal.PrivateStorage
+        @test Metal.storagemode(KernelAbstractions.allocate(backend, T, 2)) === Metal.PrivateStorage
+        @test_throws ErrorException x[1]
+    end
 
     @testset "_mul and tensor_tensor_mul on Metal match the host" begin
         x = rand(T, 12, 10, 100)
