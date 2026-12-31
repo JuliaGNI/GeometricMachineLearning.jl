@@ -73,5 +73,4 @@ More examples like this can be found in the docs.
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and git
-hooks.
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for git-hook setup.
