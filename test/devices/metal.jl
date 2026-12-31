@@ -36,9 +36,9 @@ if Metal.functional()
 
     @testset "Metal arrays are in private storage and refuse scalar indexing" begin
         x = MtlArray(zeros(T, 2))
-        @test Metal.storagemode(x) === Metal.PrivateStorage
-        @test Metal.storagemode(KernelAbstractions.allocate(backend, T, 2)) === Metal.PrivateStorage
-        @test_throws ErrorException x[1]
+        @test is_private(x)
+        @test is_private(KernelAbstractions.allocate(backend, T, 2))
+        @test_throws "Scalar indexing is disallowed" x[1]
     end
 
     @testset "_mul and tensor_tensor_mul on Metal match the host" begin
