@@ -65,6 +65,28 @@ fig
 ```
 More examples like this can be found in the docs.
 
+### Structure-preserving generalization on the pendulum
+
+Training a `GSympNet` and an unconstrained residual MLP on a short noisy pendulum trajectory
+($p_0 = 1.35$, $\Delta t = 0.1$) and rolling both out for 600 steps from a higher-energy initial
+condition ($p_0 = 1.55$) shows the advantage of hard-wired symplecticity. The unconstrained
+residual MLP collapses back toward the training orbit with ~25% energy error, while `GSympNet`
+generalizes smoothly across energies and stays locked on the exact pendulum orbit:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/gml/sympnet_pendulum_dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/gml/sympnet_pendulum_light.webp">
+  <img alt="GSympNet versus unconstrained residual MLP rolled out for 600 steps from an out-of-distribution pendulum energy: GSympNet generalizes smoothly along the exact orbit with bounded energy error, while the residual MLP collapses onto the training orbit." src="https://juliagni.github.io/GeometricFigures.jl/animations/gml/sympnet_pendulum_light.webp" width="100%">
+</picture>
+
+Reproduce this animation from the repository root (requiring `img2webp` on `PATH`, or pass
+`--keyframes-only` for static PNGs):
+
+```sh
+julia --startup-file=no --project=scripts -e 'using Pkg; Pkg.instantiate()'
+julia --startup-file=no --project=scripts scripts/readme_animations.jl --results-dir results
+```
+
 ## References
 - Brantner B. Generalizing Adam to Manifolds for Efficiently Training Transformers. arXiv preprint [arXiv:2305.16901](https://arxiv.org/abs/2305.16901), 2023.
 - Brantner B., Kraus M. Symplectic Autoencoders for Model Reduction of Hamiltonian Systems. arXiv preprint [arXiv:2312.10004](https://arxiv.org/abs/2312.10004), 2023.
