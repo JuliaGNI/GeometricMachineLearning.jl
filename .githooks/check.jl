@@ -84,21 +84,72 @@ function changed(d::Diff)
 end
 
 """
+Decode a C-quoted path as emitted by `git diff` (enclosed in `"` with C escapes and 3-digit octal
+byte escapes). Return `s` unchanged when it is not quoted.
+"""
+function unquote_git_path(s::AbstractString)
+    (startswith(s, '"') && endswith(s, '"') && ncodeunits(s) >= 2) || return String(s)
+    bytes = UInt8[]
+    i, n = 2, ncodeunits(s)
+    while i < n
+        c = codeunit(s, i)
+        if c != UInt8('\\')
+            push!(bytes, c)
+            i += 1
+        else
+            i += 1
+            i < n || break
+            e = codeunit(s, i)
+            if UInt8('0') <= e <= UInt8('7') && i + 2 < n &&
+               UInt8('0') <= codeunit(s, i + 1) <= UInt8('7') &&
+               UInt8('0') <= codeunit(s, i + 2) <= UInt8('7')
+                b = ((e - UInt8('0')) << 6) | ((codeunit(s, i + 1) - UInt8('0')) << 3) |
+                    (codeunit(s, i + 2) - UInt8('0'))
+                push!(bytes, b)
+                i += 3
+            else
+                push!(bytes,
+                    e == UInt8('a') ? UInt8('\a') :
+                    e == UInt8('b') ? UInt8('\b') :
+                    e == UInt8('f') ? UInt8('\f') :
+                    e == UInt8('n') ? UInt8('\n') :
+                    e == UInt8('r') ? UInt8('\r') :
+                    e == UInt8('t') ? UInt8('\t') :
+                    e == UInt8('v') ? UInt8('\v') : e)
+                i += 1
+            end
+        end
+    end
+    return String(bytes)
+end
+
+"""
 The lines, counted from 1, that `d` adds to each file, by the file's new path: one range per hunk,
-from the `+c,d` side of each hunk header of `git diff -U0 -M`. A pure rename adds no line. A path
-that git quotes, one with a control character or a quote, is no key. `nothing` when git fails.
+from the `+c,d` side of each hunk header of `git diff -U0 -M`. A pure rename adds no line.
+Git-quoted headers are decoded, and explicit `a/` and `b/` prefixes are passed so `diff.noprefix`
+does not hide paths. `nothing` when git fails.
 """
 function added_lines(d::Diff)
     out = git(
         "diff", "-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv", "--text",
-        "--inter-hunk-context=0", d.args..., "--")
+        "--src-prefix=a/", "--dst-prefix=b/", "--inter-hunk-context=0", d.args..., "--")
     out === nothing && return nothing
     added = Dict{String, Vector{UnitRange{Int}}}()
     path = nothing
+    in_header = false
     for line in eachline(IOBuffer(out))
-        if startswith(line, "+++ ")
-            path = startswith(line, "+++ b/") ? line[7:end] : nothing
-        elseif path !== nothing &&
+        if startswith(line, "diff --git ")
+            path = nothing
+            in_header = true
+        elseif in_header && startswith(line, "+++ ")
+            rest = SubString(line, 5)
+            # Git appends a trailing tab to unquoted paths that contain spaces.
+            endswith(rest, '\t') &&
+                (rest = SubString(rest, 1, prevind(rest, lastindex(rest))))
+            raw = unquote_git_path(rest)
+            path = startswith(raw, "b/") ? raw[3:end] : nothing
+            in_header = false
+        elseif !in_header && path !== nothing &&
                (m = match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)) !== nothing
             c = parse(Int, m[1])
             push!(get!(added, path, UnitRange{Int}[]), c:(c + (m[2] === nothing ? 1 :

@@ -368,6 +368,54 @@ function merge_heads()
     return split(read(readchomp(`git rev-parse --git-path MERGE_HEAD`), String))
 end
 
+const GIT_UNESCAPES = Dict{UInt8, UInt8}(
+    UInt8('a') => 0x07,
+    UInt8('b') => 0x08,
+    UInt8('t') => 0x09,
+    UInt8('n') => 0x0a,
+    UInt8('v') => 0x0b,
+    UInt8('f') => 0x0c,
+    UInt8('r') => 0x0d,
+    UInt8('"') => UInt8('"'),
+    UInt8('\\') => UInt8('\\')
+)
+
+"Decode a C-quoted git path literal (including its surrounding quotes), or return `nothing` if malformed."
+function unquote_git_path(s)
+    ncodeunits(s) >= 2 && first(s) == '"' && last(s) == '"' || return nothing
+    raw = codeunits(s)
+    last_inner = length(raw) - 1
+    out = UInt8[]
+    sizehint!(out, last_inner - 1)
+    i = 2
+    while i <= last_inner
+        b = raw[i]
+        if b != UInt8('\\')
+            push!(out, b)
+            i += 1
+            continue
+        end
+        i += 1
+        i <= last_inner || return nothing
+        e = raw[i]
+        mapped = get(GIT_UNESCAPES, e, nothing)
+        if mapped !== nothing
+            push!(out, mapped)
+            i += 1
+        elseif UInt8('0') <= e <= UInt8('3') && i + 2 <= last_inner &&
+               UInt8('0') <= raw[i + 1] <= UInt8('7') &&
+               UInt8('0') <= raw[i + 2] <= UInt8('7')
+            val = ((e - UInt8('0')) << 6) | ((raw[i + 1] - UInt8('0')) << 3) |
+                  (raw[i + 2] - UInt8('0'))
+            push!(out, UInt8(val))
+            i += 3
+        else
+            return nothing
+        end
+    end
+    return String(out)
+end
+
 """
 The lines, counted from 1, that the commit adds to the staged file `file`, whose path before a
 rename is `old` (`nothing` for a file that the commit does not rename): one range per hunk, from
@@ -381,27 +429,54 @@ thus no added line.
 
 Rename detection pairs two paths only when both are in the pathspec, so `old` goes in beside
 `file`, and a pure rename adds no line. `-M` asks for the detection whatever `diff.renames`
-says. The other options keep the repository's configuration from changing the hunks: an
-external diff program, a textconv driver, a `-diff` attribute and `diff.interHunkContext`. The
-paths are literal, so a name such as `a[b].jl` matches no other file. The diff runs without
-`GIT_DIFF_OPTS`, which sets the context of each hunk, and without `GIT_ICASE_PATHSPECS` and
-`GIT_GLOB_PATHSPECS`, with which git refuses literal paths; every other variable, such as
-`GIT_DIR` and `GIT_INDEX_FILE`, stays.
+says. The diff pins `core.quotePath=false`, `diff.noprefix=false`, `diff.mnemonicPrefix=false`,
+`--src-prefix=a/`, and `--dst-prefix=b/` so `+++` headers carry a fixed `b/` prefix, decodes
+C-quoted `+++ "b/..."` headers for paths with quotes, backslashes or control characters, and
+collects `@@` hunks only for `file`, ignoring `+++` lines inside hunk bodies. The other options
+keep the repository's configuration from changing the hunks: an external diff program, a textconv
+driver, a `-diff` attribute and `diff.interHunkContext`. The paths are literal, so a name such as
+`a[b].jl` matches no other file. The diff runs without `GIT_DIFF_OPTS`, which sets the context of
+each hunk, and without `GIT_ICASE_PATHSPECS` and `GIT_GLOB_PATHSPECS`, with which git refuses
+literal paths; every other variable, such as `GIT_DIR` and `GIT_INDEX_FILE`, stays.
 """
 function added_lines(file, old)
     paths = old === nothing ? [file] : [file, old]
     options = `--no-color --no-ext-diff --no-textconv --text --inter-hunk-context=0 -M`
     # No commit diffs against HEAD, and against the empty tree before the first commit.
     function against(commit...)
-        cmd = `git --literal-pathspecs diff --cached $commit -U0 $options -- $paths`
+        cmd = `git -c core.quotePath=false -c diff.noprefix=false -c diff.mnemonicPrefix=false --literal-pathspecs diff --cached $commit -U0 --src-prefix=a/ --dst-prefix=b/ $options -- $paths`
         diff = read(
             addenv(cmd, "GIT_DIFF_OPTS" => nothing, "GIT_ICASE_PATHSPECS" => nothing,
                 "GIT_GLOB_PATHSPECS" => nothing),
             String)
-        return map(eachmatch(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@"m, diff)) do m
-            c = parse(Int, m[1])
-            return c:(c + (m[2] === nothing ? 1 : parse(Int, m[2])) - 1)
+        out = UnitRange{Int}[]
+        in_header = false
+        match_file = false
+        for line in eachline(IOBuffer(diff))
+            if startswith(line, "diff --git ")
+                in_header = true
+                match_file = false
+            elseif in_header && startswith(line, "+++ b/")
+                target = line[7:end]
+                # git appends a trailing tab to `+++ b/<path>` when `<path>` contains a space.
+                match_file = target == file ||
+                             (occursin(' ', file) && target == file * "\t")
+            elseif in_header && startswith(line, "+++ \"")
+                # git also appends a trailing tab after the closing quote when the path has a space.
+                quoted = endswith(line, "\"\t") ? chop(SubString(line, 5); tail = 1) :
+                         SubString(line, 5)
+                decoded = unquote_git_path(quoted)
+                match_file = decoded !== nothing && decoded == "b/" * file
+            elseif startswith(line, "@@ ")
+                in_header = false
+                match_file || continue
+                m = match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", line)
+                m === nothing && continue
+                c = parse(Int, m[1])
+                push!(out, c:(c + (m[2] === nothing ? 1 : parse(Int, m[2])) - 1))
+            end
         end
+        return out
     end
     ranges = against()
     for commit in merge_heads()
@@ -430,11 +505,57 @@ function hit(JSON, line)
     end
 end
 
+"Whether the resolved path `path` lies strictly outside the resolved checkout `real_root`."
+outside_checkout(path, real_root) = first(splitpath(relpath(path, real_root))) == ".."
+
 """
-Stage 2.7. `ast-grep scan` runs, once over the staged files, the rules of the `sgconfig.yml`
-that it finds in the repository's root or a directory above it, such as
-`~/Research/sgconfig.yml`. A hit of severity `error` blocks when a line of its range is one that
-the commit adds, and is advisory otherwise, so the hits that a file already holds do not block
+The first `sgconfig.yml` in a directory strictly above `real_root`, or `nothing` when none exists.
+Never inspects `real_root` itself, so a configuration inside the scanned checkout cannot enable
+native parser loading or shadow a parent configuration.
+"""
+function parent_ast_grep_config(real_root)
+    dir = dirname(real_root)
+    dir == real_root && return nothing
+    while true
+        candidate = joinpath(dir, "sgconfig.yml")
+        isfile(candidate) && return candidate
+        parent = dirname(dir)
+        parent == dir && return nothing
+        dir = parent
+    end
+end
+
+"""
+Build the shared scan command, or return the reason why it cannot run. When
+`RESEARCH_HARNESS_AST_GREP_CONFIG` is set, that file is used; otherwise the first `sgconfig.yml`
+in a directory strictly above `root` is used. In both cases the resolved configuration path must
+lie outside `realpath(root)`, so a file inside the scanned checkout cannot load a native parser.
+"""
+function ast_grep_command(root, files)
+    exe = Sys.which("ast-grep")
+    exe === nothing && return "ast-grep is not on the PATH"
+    real_root = realpath(root)
+    config = get(ENV, "RESEARCH_HARNESS_AST_GREP_CONFIG", "")
+    if !isempty(config)
+        isabspath(config) ||
+            return "RESEARCH_HARNESS_AST_GREP_CONFIG must be an absolute path"
+        isfile(config) || return "trusted ast-grep config is not a file"
+    else
+        config = parent_ast_grep_config(real_root)
+        config === nothing && return "no sgconfig.yml in a directory above the checkout"
+    end
+    config = realpath(config)
+    outside_checkout(config, real_root) ||
+        return "trusted ast-grep config must be outside the checkout"
+    cmd = `$(abspath(exe)) scan --config $config --custom-languages allow --inspect entity --json=stream -- $files`
+    return Cmd(cmd; dir = root)
+end
+
+"""
+Stage 2.7. `ast-grep scan` runs, once over the staged files, the rules of the trusted configuration
+selected by `RESEARCH_HARNESS_AST_GREP_CONFIG` or the nearest `sgconfig.yml` strictly above the
+checkout. A hit of severity `error` blocks when the commit
+adds a line of its range, and is advisory otherwise, so hits that a file already holds do not block
 an unrelated commit. In a merge, a line that the commit adds is one that is new against every
 parent (see `added_lines`), so a merge does not block on the hits that the merged branch holds.
 A hit of severity `warning` or `hint` never blocks: it is printed as
@@ -450,9 +571,9 @@ per hit, which JSON of the harness environment reads.
 
 ast-grep and its parser are installed on each machine, so a run that gives no verdict skips the
 stage with one line and passes, as stage 2 does for fatou: no ast-grep on the PATH, one that
-cannot start, a run that the time box ends, an exit code other than 0 and 1 (3 for no
-`sgconfig.yml`), a run that applies no rule to any staged file, an output that is not one JSON
-object per line, and a JSON that does not load. The time box is that of stage 2.
+cannot start, no trusted config, a run that the time box ends, an exit code other than 0 and 1,
+a run that applies no rule to any staged file, an output that is not one JSON object per line,
+and a JSON that does not load. The time box is that of stage 2.
 
 The scan reads the working tree, and the added lines come from the index. The two hold the same
 text, because a staged `.jl` file with unstaged changes is refused before any stage runs (see
@@ -460,8 +581,8 @@ text, because a staged `.jl` file with unstaged changes is refused before any st
 """
 function ast_grep(files; seconds = 60)
     skip(why) = (println("$(YELLOW)ast-grep: skipped — $why$(NC)"); true)
-    Sys.which("ast-grep") === nothing && return skip("ast-grep is not on the PATH")
-    cmd = `ast-grep scan --custom-languages allow --inspect entity --json=stream -- $files`
+    cmd = ast_grep_command(pwd(), files)
+    cmd isa String && return skip(cmd)
     code, out, err = try
         run_boxed(cmd, seconds; apart = true)
     catch e
@@ -470,8 +591,6 @@ function ast_grep(files; seconds = 60)
     end
     code === nothing && return skip("ast-grep timed out after $(seconds)s")
     if code ∉ (0, 1)
-        occursin("No ast-grep project configuration", err) &&
-            return skip("no sgconfig.yml in the repository or a directory above it")
         said = filter(l -> !isempty(l) && !startswith(l, "sg: "), strip.(split(err, '\n')))
         return skip("ast-grep exited with status $code" *
                     (isempty(said) ? "" : ": " * first(said)))
