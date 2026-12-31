@@ -95,6 +95,7 @@ const TESTS = [
         "EquivariantSymplecticAutoencoder and ParticlePSDLayer" => "architectures/equivariant_symplectic_autoencoder.jl",
         "MultiModalSymplecticAutoencoder and multimodal losses" => "architectures/multimodal_symplectic_autoencoder.jl",
         "Check if autoencoder error is lower than PSD error" => "architectures/sae_error_lower_than_psd_error.jl",
+        "Poincaré integral invariant of a decoded loop" => "architectures/poincare_invariant.jl",
         "Architecture forward passes against the recorded outputs" => "architectures/architecture_pins.jl",
         "Architecture keywords and chain builders" => "architectures/architecture_structure.jl",
         "ResNet blocks by width" => "architectures/resnet.jl",
