@@ -73,3 +73,19 @@ for T in REAL_ELTYPES
     all_tests(T, 10, 6)
     all_tests(T, 20, 10)
 end
+
+# The symplecticity check of `test_symplecticity` fails for a decoder of the same shape that is not
+# symplectic: the PSD lift followed by a `ResNet`. At the same point and in the same precision, the
+# PSD lift alone passes it.
+@testset "A decoder that is not symplectic fails the check ($T)" for T in REAL_ELTYPES
+    N, n = 10, 6
+    psd_lift = NeuralNetwork(Chain(PSDLayer(n, N)), CPU(), T)
+    not_symplectic = NeuralNetwork(
+        Chain(PSDLayer(n, N), Chain(ResNet(N, 2, tanh)).layers...), CPU(), T)
+    z = T.(rand(n))
+
+    B = jacobian(psd_lift, z)[1]
+    @test poisson_matrix(n, T) ≈ B' * poisson_matrix(N, T) * B
+    B = jacobian(not_symplectic, z)[1]
+    @test !(poisson_matrix(n, T) ≈ B' * poisson_matrix(N, T) * B)
+end
