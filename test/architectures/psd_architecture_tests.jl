@@ -32,6 +32,12 @@ function test_encoder_and_decoder(::Type{T}, N::Integer, n::Integer) where {T}
     @test psd_nn(test_mat) ≈ psd_decoder(psd_encoder(test_mat))
 end
 
+# The symplecticity check: the Jacobian `B` of `decoder` at `z` satisfies `B' 𝕁_N B ≈ 𝕁_n`.
+function is_symplectic_at(decoder, z::AbstractVector{T}, N::Integer) where {T}
+    B = jacobian(decoder, z)[1]
+    poisson_matrix(length(z), T) ≈ B' * poisson_matrix(N, T) * B
+end
+
 function test_symplecticity(::Type{T}, N::Integer, n::Integer) where {T}
     psd_nn = NeuralNetwork(PSDArch(N, n), T)
     psd_decoder = decoder(psd_nn)
@@ -41,13 +47,12 @@ function test_symplecticity(::Type{T}, N::Integer, n::Integer) where {T}
     sympl_mat = jacobian(vec -> psd_decoder(vec), test_vector)[1]
     @test eltype(sympl_mat) === T
     @test eltype(sympl_mat' * poisson_matrix(N, T) * sympl_mat) === T
-    @test poisson_matrix(n, T) ≈ sympl_mat' * poisson_matrix(N, T) * sympl_mat
+    @test is_symplectic_at(psd_decoder, test_vector, N)
 
     # test if it's still symplectic after computing the PSD basis
     dl = DataLoader(rand(T, N, 10 * N); autoencoder = true)
     solve!(psd_nn, dl)
-    sympl_mat = jacobian(vec -> psd_decoder(vec), test_vector)[1]
-    @test poisson_matrix(n, T) ≈ sympl_mat' * poisson_matrix(N, T) * sympl_mat
+    @test is_symplectic_at(psd_decoder, test_vector, N)
 end
 
 function all_tests(::Type{T}, N::Integer, n::Integer; kwargs...) where {T}
@@ -72,4 +77,18 @@ end
 for T in REAL_ELTYPES
     all_tests(T, 10, 6)
     all_tests(T, 20, 10)
+end
+
+# `is_symplectic_at`, the check of `test_symplecticity`, fails for a decoder of the same shape that
+# is not symplectic: the PSD lift followed by a `ResNet`. At the same point and in the same
+# precision, the PSD lift alone passes it.
+@testset "A decoder that is not symplectic fails the check ($T)" for T in REAL_ELTYPES
+    N, n = 10, 6
+    psd_lift = NeuralNetwork(Chain(PSDLayer(n, N)), CPU(), T)
+    not_symplectic = NeuralNetwork(
+        Chain(PSDLayer(n, N), Chain(ResNet(N, 2, tanh)).layers...), CPU(), T)
+    z = T.(rand(n))
+
+    @test is_symplectic_at(psd_lift, z, N)
+    @test !is_symplectic_at(not_symplectic, z, N)
 end
