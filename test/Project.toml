@@ -48,3 +48,9 @@ Metal = "1.12"
 ParallelTestRunner = "2.10"
 Printf = "1"
 Test = "1"
+
+# `allowscalar(false)` applies only to `MtlArray`s in private storage; an array in shared storage,
+# Metal's default, can always be indexed from the host. Private storage as the default makes the
+# Metal tests raise on scalar indexing, also on the arrays that the package allocates itself.
+[preferences.Metal]
+default_storage = "private"
