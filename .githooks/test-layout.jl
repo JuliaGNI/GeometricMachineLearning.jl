@@ -160,10 +160,10 @@ The line of each `"<label>" => "<path>"` pair of the first `TESTS` of `file`, in
 warning of the parser does not stop it, as it does not stop `Meta.parseall` in `parsefile`: the
 statement it warns about is judged as any other.
 """
-function tests_lines(file)
+function tests_lines(file, source = read(file, String))
     JS = Base.JuliaSyntax
     kids = JS.children
-    tree = JS.parseall(JS.SyntaxNode, read(file, String); filename = file,
+    tree = JS.parseall(JS.SyntaxNode, source; filename = file,
         ignore_warnings = true)
     for s in kids(tree)
         is_def(Expr(s), :TESTS) || continue
@@ -210,8 +210,8 @@ function group_of(cond)
 end
 
 "The expressions of a file, or nothing if it does not parse."
-function parsefile(file)
-    ast = Meta.parseall(read(file, String); filename = file)
+function parsefile(file, source = read(file, String))
+    ast = Meta.parseall(source; filename = file)
     any(a -> a isa Expr && a.head in (:error, :incomplete), ast.args) ? nothing : ast
 end
 
@@ -225,6 +225,11 @@ function files_in(dir, ext)
           for f in fs if endswith(f, ext)])
 end
 
+# Nested runners are outside the convention, but the census still inspects them.
+# Bound both the number of unique runners (and recursion depth) and their total source size.
+const MAX_RUNNER_FILES = 128
+const MAX_RUNNER_BYTES = 4 * 1024 * 1024
+
 """
 Walk `runtests.jl` and every nested `runtests.jl` it includes; or, where `runtests.jl` is in the
 parallel form (`form`), read the files of its `TESTS`.
@@ -234,16 +239,42 @@ function layout(repo)
     acc = (entries = Entry[], nested = String[], gates = Ref(0),
         nonliteral = Tuple{String, Int}[], parse_errors = String[])
     top = normpath(joinpath(t, "runtests.jl"))
+    visited = Set{String}()
+    active = Set{String}()
+    remaining = MAX_RUNNER_BYTES
+    scan_error = nothing
+    function stop(file, reason)
+        scan_error = "$(relpath(file, t)): $reason"
+        return nothing
+    end
     function scan(file)
         isfile(file) || return nothing
-        ast = parsefile(file)
+        # Keep the original path for diagnostics and include resolution.
+        canonical = realpath(file)
+        canonical in active && return stop(file, "cyclic runtests.jl include")
+        canonical in visited && return nothing
+        length(visited) < MAX_RUNNER_FILES ||
+            return stop(file, "runtests.jl scan exceeds $MAX_RUNNER_FILES files")
+        bytes = UInt8[]
+        open(io -> readbytes!(io, bytes, remaining + 1), canonical, "r")
+        length(bytes) <= remaining ||
+            return stop(file, "runtests.jl scan exceeds $MAX_RUNNER_BYTES source bytes")
+        remaining -= length(bytes)
+        push!(visited, canonical)
+        push!(active, canonical)
+        ast = scan_source(file, String(bytes))
+        delete!(active, canonical)
+        return ast
+    end
+    function scan_source(file, source)
+        ast = parsefile(file, source)
         ast === nothing && (push!(acc.parse_errors, file); return nothing)
         # the parallel form lists its files in TESTS, and runs nothing else
         if normpath(file) == top && is_parallel(ast)
             table = tests_table(ast)
             table === nothing && return ast
             pairs = [(g, label, path) for (g, files) in table for (label, path) in files]
-            lines = tests_lines(file)
+            lines = tests_lines(file, source)
             length(lines) == length(pairs) ||
                 error("$file: $(length(lines)) lines for the $(length(pairs)) files of TESTS")
             for ((g, label, path), line) in zip(pairs, lines)
@@ -255,6 +286,7 @@ function layout(repo)
         end
         line = Ref(0)
         function walk(ex, ctx, group)
+            scan_error === nothing || return
             ex isa LineNumberNode && (line[] = ex.line; return)
             ex isa Expr || return
             if ex.head in (:if, :elseif)
@@ -289,13 +321,15 @@ function layout(repo)
         return ast
     end
     runtests = scan(joinpath(t, "runtests.jl"))
-    suites = separate_suites(t, acc.entries)
+    form = runtests !== nothing && is_parallel(runtests) ? :parallel : :serial
+    form === :serial && unique!(acc.nested)
+    suites = scan_error === nothing ? separate_suites(t, acc.entries) : String[]
     inside(f) = any(s -> startswith(f, joinpath(s, "")), suites)
     # a nested runtests.jl is a file like any other: reached through `nested`, or not listed
-    files = filter(f -> f != top && !inside(f), files_in(t, ".jl"))
-    form = runtests !== nothing && is_parallel(runtests) ? :parallel : :serial
+    files = scan_error === nothing ?
+            filter(f -> f != top && !inside(f), files_in(t, ".jl")) : String[]
     return (; repo, test = t, files, suites, runtests, form, acc.entries, acc.nested,
-        gates = acc.gates[], acc.nonliteral, acc.parse_errors)
+        gates = acc.gates[], acc.nonliteral, acc.parse_errors, scan_error)
 end
 
 """
@@ -799,6 +833,7 @@ function violations(repo)
     end
 
     L = layout(repo)
+    L.scan_error === nothing || (v("D2", L.scan_error); return out)
     for f in L.parse_errors
         v("D2", "$(rel(f)) does not parse")
     end
@@ -973,6 +1008,7 @@ function order_violations(repo)
     name = splitpath(normpath(repo))[end]
     t = joinpath(repo, "test")
     L = layout(repo)
+    L.scan_error === nothing || return ["$name: [D2] $(L.scan_error)"]
     seen_groups = String[]
     by_group = Dict{String, Vector{String}}()
     for e in L.entries
