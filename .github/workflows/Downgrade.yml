@@ -44,10 +44,10 @@ concurrency:
 
 jobs:
     groups:
-        # The test groups of the downgrade job as a JSON list, `[""]` for one job of the whole
-        # suite; and the matrix rows of the `test` and `test-other` jobs of CI.yml for this event,
-        # which this workflow does not read. The job is the `groups` job of CI.yml, so both read
-        # the file alike.
+        # The matrix rows of the downgrade job as a JSON list of tables with `group` and `args`;
+        # and the matrix rows of the `test` and `test-other` jobs of CI.yml for this event, which
+        # this workflow does not read. The job is the `groups` job of CI.yml, so both read the file
+        # alike.
         name: Test groups
         runs-on: ubuntu-latest
         timeout-minutes: 10
@@ -119,7 +119,11 @@ jobs:
                   test = rows([("min", "ubuntu-latest"), ("1", "ubuntu-latest")])
                   versions = ["1"] if short else ["min", "1"]
                   other = rows([(v, s) for v in versions for s in ("macOS-latest", "windows-latest")])
-                  listed = groups if split else [""]
+                  listed = (
+                      [{"group": g, "args": g} for g in groups]
+                      if split
+                      else [{"group": "", "args": " ".join(groups)}]
+                  )
                   print("test:", test, "other:", other, "list:", listed, sep="\n")
                   with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                       out.write(f"test={json.dumps(test)}\n")
@@ -163,7 +167,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                group: ${{ fromJSON(needs.groups.outputs.list) }}
+                include: ${{ fromJSON(needs.groups.outputs.list) }}
         steps:
             - uses: actions/checkout@v7
               with:
@@ -193,4 +197,4 @@ jobs:
                   # Dependabot default would force the newest version of the bumped entry.
                   allow_reresolve: false
                   force_latest_compatible_version: false
-                  test_args: ${{ matrix.group }}
+                  test_args: ${{ matrix.args }}

@@ -92,8 +92,8 @@ concurrency:
 jobs:
     groups:
         # The matrix rows of `test` and of `test-other` for this event, each a JSON list of tables
-        # with the keys `version`, `os`, `arch`, `group` and `args`; and the test groups of the
-        # downgrade job as a JSON list, `[""]` for one job of the whole suite.
+        # with the keys `version`, `os`, `arch`, `group` and `args`; and the matrix rows of the
+        # downgrade job as a JSON list of tables with `group` and `args`.
         name: Test groups
         runs-on: ubuntu-latest
         timeout-minutes: 10
@@ -165,7 +165,11 @@ jobs:
                   test = rows([("min", "ubuntu-latest"), ("1", "ubuntu-latest")])
                   versions = ["1"] if short else ["min", "1"]
                   other = rows([(v, s) for v in versions for s in ("macOS-latest", "windows-latest")])
-                  listed = groups if split else [""]
+                  listed = (
+                      [{"group": g, "args": g} for g in groups]
+                      if split
+                      else [{"group": "", "args": " ".join(groups)}]
+                  )
                   print("test:", test, "other:", other, "list:", listed, sep="\n")
                   with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                       out.write(f"test={json.dumps(test)}\n")
@@ -264,9 +268,10 @@ jobs:
                   fail_ci_if_error: false
 
     test-other:
-        # macOS and Windows, with the name of `test`, so that their checks keep the names of the
-        # required checks. `needs: test` keeps a red Ubuntu job from starting these runners; no
-        # `if:` here may run them after a failure.
+        # macOS and Windows, with the name of `test`. Their checks are optional: harness
+        # ci-protection requires none of them, so no merge waits for these jobs. `needs: test`
+        # keeps a red Ubuntu job from starting these runners; no `if:` here may run them after a
+        # failure.
         name: Julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }}${{ matrix.group && format(' - {0}', matrix.group) || '' }}
         needs: [groups, test]
         runs-on: ${{ matrix.os }}
