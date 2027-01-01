@@ -8,11 +8,20 @@
 #   julia --project=scripts scripts/readme_animations.jl --results-dir results --keyframes-only
 
 using CairoMakie
-using GeometricIntegrators
 using GeometricMachineLearning
 using Random
 
-const IMG2WEBP = something(Sys.which("img2webp"), "/opt/homebrew/bin/img2webp")
+include(joinpath(@__DIR__, "utilities", "pendulum.jl"))
+
+function find_img2webp()
+    exe = Sys.which("img2webp")
+    exe !== nothing && return exe
+    fallback = "/opt/homebrew/bin/img2webp"
+    isfile(fallback) && return fallback
+    error(
+        "`img2webp` was not found on PATH. Install `webp`, or pass `--keyframes-only` for static PNGs."
+    )
+end
 
 struct ThemeSpec
     name::String
@@ -58,7 +67,8 @@ function parse_args(args)
     keyframes_only = false
     i = 1
     while i <= length(args)
-        if args[i] == "--results-dir" && i < length(args)
+        if args[i] == "--results-dir"
+            i < length(args) || error("Missing value after --results-dir.")
             results_dir = String(args[i + 1])
             i += 2
         elseif startswith(args[i], "--results-dir=")
@@ -71,8 +81,8 @@ function parse_args(args)
             error("Unknown argument: $(args[i])")
         end
     end
-    results_dir === nothing &&
-        error("Pass --results-dir <dir> to specify the output directory.")
+    (results_dir === nothing || isempty(strip(results_dir))) &&
+        error("Pass --results-dir <dir> to specify a non-empty output directory.")
     return (; results_dir, keyframes_only)
 end
 
@@ -135,7 +145,7 @@ function build_header!(
     return header
 end
 
-function encode_webp(frames::Vector{String}, outpath::String, fps::Int)
+function encode_webp(frames::Vector{String}, outpath::String, fps::Int, img2webp::String)
     ms = round(Int, 1000 / fps)
     cmd_args = String["-loop", "0"]
     for (idx, f) in enumerate(frames)
@@ -143,22 +153,8 @@ function encode_webp(frames::Vector{String}, outpath::String, fps::Int)
         push!(cmd_args, "-d", string(d), "-mixed", "-q", "82", "-m", "4", f)
     end
     push!(cmd_args, "-o", outpath)
-    run(`$IMG2WEBP $cmd_args`)
+    run(`$img2webp $cmd_args`)
     return outpath
-end
-
-H_pend(q, p) = 0.5 * p^2 + (1.0 - cos(q))
-
-function generate_pendulum_trajectory(q0, p0; timespan = (0.0, 40.0), timestep = 0.1)
-    v(vel, t, q, p, params) = (vel[1] = p[1])
-    f(frc, t, q, p, params) = (frc[1] = -sin(q[1]))
-    h_fn(t, q, p, params) = H_pend(q[1], p[1])
-    prob = HODEProblem(v, f, h_fn, timespan, timestep, [q0], [p0])
-    sol = GeometricIntegrators.integrate(prob, ImplicitMidpoint())
-    idxs = collect(eachindex(sol.t))
-    q = reshape([sol.q[i][1] for i in idxs], 1, :)
-    p = reshape([sol.p[i][1] for i in idxs], 1, :)
-    return (q = q, p = p)
 end
 
 # Unconstrained residual MLP baseline trained on the exact same next-step pairs
@@ -219,7 +215,7 @@ function compute_sympnet_data()
     Random.seed!(2026)
     Δt = 0.1
     # Training trajectory on the pendulum (short noisy segment: 140 steps)
-    qp_data = generate_pendulum_trajectory(0.0, 1.35; timespan = (0.0, 14.0), timestep = Δt)
+    qp_data = pendulum_data((q = [0.0], p = [1.35]); timespan = (0.0, 14.0), timestep = Δt)
     rng = Xoshiro(2026)
     qp_noisy = (
         q = qp_data.q .+ 0.035 .* randn(rng, size(qp_data.q)),
@@ -241,15 +237,16 @@ function compute_sympnet_data()
         X_in, Y_out; epochs = nepochs, lr = 8e-3, seed = 2026)
 
     # Long-time rollout (600 steps = 60 s) from a slightly higher-energy initial condition
-    n_roll = 600
+    n_steps = 600
+    n_roll = n_steps + 1
     q0, p0 = 0.0, 1.55
     ics = (q = [q0], p = [p0])
     g_traj = GeometricMachineLearning.integrate(g_nn, ics; n_points = n_roll)
     q_symp = vec(g_traj.q)
     p_symp = vec(g_traj.p)
 
-    # Exact reference trajectory over same n_roll points
-    qp_ref = generate_pendulum_trajectory(q0, p0; timespan = (0.0, (n_roll - 1) * Δt), timestep = Δt)
+    # Exact reference trajectory over same n_roll points (n_steps steps)
+    qp_ref = pendulum_data(ics; timespan = (0.0, n_steps * Δt), timestep = Δt)
     q_ref = vec(qp_ref.q)
     p_ref = vec(qp_ref.p)
 
@@ -263,10 +260,10 @@ function compute_sympnet_data()
         q_mlp[k], p_mlp[k] = z[1], z[2]
     end
 
-    ts = collect(0:(n_roll - 1)) .* Δt
-    H0 = H_pend(q0, p0)
-    err_symp = [max(abs(H_pend(q_symp[k], p_symp[k]) - H0) / H0, 1e-6) for k in 1:n_roll]
-    err_mlp = [max(abs(H_pend(q_mlp[k], p_mlp[k]) - H0) / H0, 1e-6) for k in 1:n_roll]
+    ts = collect(0:n_steps) .* Δt
+    H0 = H(q0, p0)
+    err_symp = [max(abs(H(q_symp[k], p_symp[k]) - H0) / H0, 1e-6) for k in 1:n_roll]
+    err_mlp = [max(abs(H(q_mlp[k], p_mlp[k]) - H0) / H0, 1e-6) for k in 1:n_roll]
 
     return (;
         ts, q_ref, p_ref, q_symp, p_symp, q_mlp, p_mlp,
@@ -276,7 +273,11 @@ function compute_sympnet_data()
     )
 end
 
-function render_sympnet(data, th::ThemeSpec, outdir::String; keyframes_only::Bool)
+function render_sympnet(
+        data, th::ThemeSpec, outdir::String;
+        keyframes_only::Bool, img2webp::Union{Nothing, String} = nothing)
+    webp_exe = keyframes_only ? nothing :
+               (img2webp === nothing ? find_img2webp() : img2webp)
     n_total = length(data.ts)
     frame_indices = unique(round.(Int, range(1, n_total; length = 180)))
     n_frames = length(frame_indices)
@@ -307,7 +308,7 @@ function render_sympnet(data, th::ThemeSpec, outdir::String; keyframes_only::Boo
     # Left panel: Phase space rollout
     ax_phase = Axis(
         body[1, 1];
-        title = "Long-Time Phase-Space Rollout (600 Steps)",
+        title = "Long-Time Phase-Space Rollout ($(n_total - 1) Steps)",
         xlabel = "Angle q",
         ylabel = "Momentum p",
         aspect = DataAspect()
@@ -428,16 +429,19 @@ function render_sympnet(data, th::ThemeSpec, outdir::String; keyframes_only::Boo
             CairoMakie.save(fp, fig; px_per_unit = 1.25)
             push!(frame_paths, fp)
         end
-        encode_webp(frame_paths, out, 22)
+        encode_webp(frame_paths, out, 22, webp_exe::String)
     end
     return out
 end
 
 function main(args = ARGS)
     opts = parse_args(args)
+    img2webp = opts.keyframes_only ? nothing : find_img2webp()
     data = compute_sympnet_data()
     for th in (DARK_THEME, LIGHT_THEME)
-        out = render_sympnet(data, th, opts.results_dir; keyframes_only = opts.keyframes_only)
+        out = render_sympnet(
+            data, th, opts.results_dir;
+            keyframes_only = opts.keyframes_only, img2webp = img2webp)
         println("Wrote ", out, " (", round(filesize(out) / 1024; digits = 1), " KiB)")
     end
 end

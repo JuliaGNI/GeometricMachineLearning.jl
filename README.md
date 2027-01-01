@@ -65,7 +65,7 @@ fig
 ```
 More examples like this can be found in the docs.
 
-### Structure-preserving generalization on the pendulum
+## Structure-preserving generalization on the pendulum
 
 Training a `GSympNet` and an unconstrained residual MLP on a short noisy pendulum trajectory
 ($p_0 = 1.35$, $\Delta t = 0.1$) and rolling both out for 600 steps from a higher-energy initial
