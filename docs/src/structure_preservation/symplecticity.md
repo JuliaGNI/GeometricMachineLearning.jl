@@ -23,7 +23,6 @@ We forego the precise definition of *closedness* because it would require us to 
 Main.definition(raw"A **Hamiltonian vector field** at ``x\in\mathcal{M}`` corresponding to the function ``H:\mathcal{M}\to\mathbb{R}`` (called **the Hamiltonian**) is a vector field that has the following property:
 " * Main.indentation * raw"```math
 " * Main.indentation * raw"\Omega(X_H, \dot{\gamma}(0)) = \frac{d}{dt}\bigg|_{t = 0}H(\gamma(t)),
-" * Main.indentation * raw"\Omega(X_H, \dot{\gamma}(0)) = \frac{d}{dt}\bigg|_{t = 0}H(\gamma(t)),
 " * Main.indentation * raw"```
 " * Main.indentation * raw"where ``\gamma`` is a ``C^\infty`` curve through ``x``.")
 ```
@@ -57,6 +56,8 @@ We can then reformulate a Hamiltonian vector field as two separate vector fields
 \end{aligned}
 ```
 
+These are *Hamilton's equations*: the first and the last ``d`` components of ``\dot{z} = \mathbb{J}_{2d}\nabla_z{}H``.
+
 ## Solution of Symplectic Systems
 
 The [flow](@extref GeometricOptimizers The-Existence-And-Uniqueness-Theorem) of a Hamiltonian ODE has very restrictive properties, the most important one of these is called *symplecticity* [hairer2006geometric](@cite). This property dramatically restricts the dynamically accessible states of the flow map. For a canonical Hamiltonian system symplecticity is defined as follows:
@@ -65,7 +66,6 @@ The [flow](@extref GeometricOptimizers The-Existence-And-Uniqueness-Theorem) of 
 ```@eval
 Main.definition(raw"A map ``\phi:\mathbb{R}^{2d}\to\mathbb{R}^{2d}`` is called **symplectic** on ``U\subset\mathbb{R}^{2d}`` if
 " * Main.indentation * raw"```math
-" * Main.indentation * raw"    (\nabla_z\phi)^T\mathbb{J}_{2d}\nabla_z\phi = \mathbb{J}_{2d},
 " * Main.indentation * raw"    (\nabla_z\phi)^T\mathbb{J}_{2d}\nabla_z\phi = \mathbb{J}_{2d},
 " * Main.indentation * raw"```
 " * Main.indentation * raw"for all ``z\in{}U.``")
@@ -78,14 +78,14 @@ Main.theorem(raw"The flow of a Hamiltonian system is symplectic")
 ```
 
 ```@eval
-Main.proof(raw"We proof this statement only for canonical Hamiltonian systems here. Consider the flow of a Hamiltonian ODE ``\varphi^t:\mathbb{R}\to\mathbb{R}``. For this we have:
+Main.proof(raw"We prove this statement only for canonical Hamiltonian systems here. Consider the flow of a Hamiltonian ODE ``\varphi^t:\mathbb{R}^{2d}\to\mathbb{R}^{2d}``. Its Jacobian satisfies ``\frac{d}{dt}\nabla\varphi^t = \mathbb{J}\nabla^2H(\varphi^t)\nabla\varphi^t``, so we have:
 " * Main.indentation * raw"```math
 " * Main.indentation * raw"\begin{aligned}
-" * Main.indentation * raw"    \frac{d}{dt}\left( (\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t \right)  & = (\mathbb{J}\nabla^2H)^T\mathbb{J}\nabla\varphi^t + (\nabla\varphi^t)^T\mathbb{J}\mathbb{J}\nabla^2H \\
-" * Main.indentation * raw"        & = \nabla^2H\nabla\varphi^t - (\nabla\varphi^t)^T\nabla^2H,
+" * Main.indentation * raw"    \frac{d}{dt}\left( (\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t \right)  & = (\mathbb{J}\nabla^2H(\varphi^t)\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t + (\nabla\varphi^t)^T\mathbb{J}\mathbb{J}\nabla^2H(\varphi^t)\nabla\varphi^t \\
+" * Main.indentation * raw"        & = (\nabla\varphi^t)^T\nabla^2H(\varphi^t)\nabla\varphi^t - (\nabla\varphi^t)^T\nabla^2H(\varphi^t)\nabla\varphi^t = \mathbb{O},
 " * Main.indentation * raw"\end{aligned}
 " * Main.indentation * raw"```
-" * Main.indentation * raw"and this expression is zero at ``t=0.`` This computation holds for all points on the domain on which ``H`` is defined and ``\varphi^t`` is symplectic.")
+" * Main.indentation * raw"because ``\nabla^2H`` is symmetric, ``\mathbb{J}^T\mathbb{J} = \mathbb{I}`` and ``\mathbb{J}\mathbb{J} = -\mathbb{I}``. So ``(\nabla\varphi^t)^T\mathbb{J}\nabla\varphi^t`` keeps its value ``\mathbb{J}`` at ``t=0``, where ``\nabla\varphi^0 = \mathbb{I}``. This computation holds at every point of the domain of ``H``, so ``\varphi^t`` is symplectic there.")
 ```
 
 The discipline of finding numerical approximations of flows ``\varphi^t`` such that these numerical approximations also preserve certain properties of that flow (such as symplecticity) is referred to as *structure-preserving numerical integration* or *geometric numerical integration* [hairer2006geometric](@cite). The `Julia` library `GeometricIntegrators` [Kraus:2020:GeometricIntegrators](@cite) offers a wide array of such geometric numerical integrators for a broad class of systems (not just canonical Hamiltonian systems).

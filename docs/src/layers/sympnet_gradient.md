@@ -15,7 +15,7 @@ Main.theorem(raw"""Given a symplectic vector space ``\mathbb{R}^{2n}`` with coor
 ```
 
 ```@eval
-Main.proof(raw"""Proofing this is straightforward by looking at the gradient of the mapping:
+Main.proof(raw"""Proving this is straightforward by looking at the gradient of the mapping:
 """ * Main.indentation * raw"""
 """ * Main.indentation * raw"""```math
 """ * Main.indentation * raw"""    \begin{pmatrix}

@@ -32,13 +32,13 @@ Main.remark(raw"If we deal with vector spaces instead of more general manifolds 
 " * Main.indentation * raw"So the columns of the Jacobian of ``\varphi^t`` span a volume element of size 1 for each ``z`` and each ``t``.")
 ```
 
-We can proof the theorem: 
+We can prove the theorem: 
 
 ```@eval
 Main.theorem(raw"The flow of a divergence-free vector field is volume-preserving.")
 ```
 
-Here we only proof this statement for the case of a vector space. A proof of the more general statement can be found in standard textbooks on differential geometry[^1], e.g. [bishop1980tensor, lang2012fundamentals](@cite).
+Here we only prove this statement for the case of a vector space. A proof of the more general statement can be found in standard textbooks on differential geometry[^1], e.g. [bishop1980tensor, lang2012fundamentals](@cite).
 
 [^1]: Together with a precise definition of Riemannian integration and the volume form introduced above.
 
@@ -47,7 +47,7 @@ Main.proof(raw"We refer to the flow of ``X`` by ``\varphi^t:\mathbb{R}^d\to\math
 " * Main.indentation * raw"```math
 " * Main.indentation * raw"    \frac{d}{dt}\nabla\varphi^t(z) = \nabla{}X(\varphi^t(z))\nabla\varphi^t(z).
 " * Main.indentation * raw"```
-" * Main.indentation * raw"Note that we used the convention ``[\nabla{}X(z)]_{ij} = \partial/\partial{}z_jX_i`` here. This expression for ``d/dt\nabla{}\varphi^t(x)`` further implies:
+" * Main.indentation * raw"Note that we used the convention ``[\nabla{}X(z)]_{ij} = \partial/\partial{}z_jX_i`` here. This expression for ``d/dt\nabla{}\varphi^t(z)`` further implies:
 " * Main.indentation * raw"```math
 " * Main.indentation * raw"    \mathrm{Tr}\left( (\nabla\varphi^t(z))^{-1}\frac{d}{dt}\nabla\varphi^t(z) \right) = \mathrm{Tr}\left( (\nabla\varphi^t(z))^{-1}\nabla{}X(\varphi^t(z))\nabla\varphi^t(z) \right) = \mathrm{Tr}(\nabla{}X(\varphi^t(z))) = 0,
 " * Main.indentation * raw"```

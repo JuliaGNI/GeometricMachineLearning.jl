@@ -19,22 +19,22 @@ Similar to energy conservation of standard Hamiltonian systems, lpH systems have
 ```@eval
 Main.definition(raw"The **energy balance equation** of a lpH system is:
 " * Main.indentation * raw"```math
-" * Main.indentation * raw"\frac{d}{dt}H(z(t)) \leq y(t)^Tu(t).
+" * Main.indentation * raw"\frac{d}{dt}H(\hat{z}(t)) \leq y(t)^Tu(t).
 " * Main.indentation * raw"```
-" * Main.indentation * raw"If we further have ``R = 0,`` then the inequality becomes an equality.")
+" * Main.indentation * raw"If we further have ``\hat{R} = 0,`` then the inequality becomes an equality.")
 ```
 
 ```@eval
-Main.proof(raw"""We evaluate the derivative of ``H(z(t))`` with respect to ``t``:
+Main.proof(raw"""We evaluate the derivative of ``H(\hat{z}(t))`` with respect to ``t``:
 """ * Main.indentation * raw"""```math
 """ * Main.indentation * raw"""\begin{aligned}
-""" * Main.indentation * raw"""\frac{d}{dt}H(\varphi^t(z_0))& = \nabla{}H(\varphi^t(z_0))\frac{d}{dt}\varphi^t(z_0) \\
-""" * Main.indentation * raw"""                             & = \nabla{}H(z(t))(\mathbb{J} - R)\nabla{}H(z(t)) + (\nabla{}H(z(t)))^TBu(t) \\
-""" * Main.indentation * raw"""                             & = (\nabla{}H(z(t)))^TR\nabla{}H(z(t)) + \underbrace{(\nabla{H}(z(t)))^TB}_{y(t)^T}u(t) \\
-""" * Main.indentation * raw"""                             & \leq y(t)^Tu(t),
+""" * Main.indentation * raw"""\frac{d}{dt}H(\hat{z}(t)) & = (\nabla{}H(\hat{z}(t)))^T\dot{\hat{z}}(t) \\
+""" * Main.indentation * raw"""                          & = (\nabla{}H(\hat{z}(t)))^T(\mathbb{J}_{2N} - \hat{R})\nabla{}H(\hat{z}(t)) + (\nabla{}H(\hat{z}(t)))^T\hat{B}u(t) \\
+""" * Main.indentation * raw"""                          & = -(\nabla{}H(\hat{z}(t)))^T\hat{R}\nabla{}H(\hat{z}(t)) + \underbrace{(\nabla{H}(\hat{z}(t)))^T\hat{B}}_{y(t)^T}u(t) \\
+""" * Main.indentation * raw"""                          & \leq y(t)^Tu(t),
 """ * Main.indentation * raw"""\end{aligned}
 """ * Main.indentation * raw"""```
-""" * Main.indentation * raw"""where we used that ``R`` is symmetric and positive semi-definite in the last step.""")
+""" * Main.indentation * raw"""where we used that ``\mathbb{J}_{2N}`` is skew-symmetric in the third line, and that ``\hat{R}`` is symmetric and positive semi-definite in the last step.""")
 ```
 
 The analogue to the [Poisson tensor](@ref "Symplectic Systems") for lpH systems are so-called *Dirac structures*:
@@ -106,7 +106,7 @@ We first focus on the case where ``R = 0.`` This case was also discussed in [kot
 ```@eval
 Main.theorem(raw"For ``R = 0,`` model reduction of a lpH system with a symplectic autoencoder ``(\Psi^e, \Psi^d)`` yields a lpH system in reduced dimension of the form:
 " * Main.indentation * raw"```math
-" * Main.indentation * raw"    \bar{\Sigma}_\mathrm{lpH} : \begin{cases} \dot{z}(t) & = \mathbb{J}_{2n}\bar{H}(z(t)) + Bu(t) \\ y(t) & = B^T\nabla\bar{H}(z(t)) \end{cases},
+" * Main.indentation * raw"    \bar{\Sigma}_\mathrm{lpH} : \begin{cases} \dot{z}(t) & = \mathbb{J}_{2n}\nabla\bar{H}(z(t)) + Bu(t) \\ y(t) & = B^T\nabla\bar{H}(z(t)) \end{cases},
 " * Main.indentation * raw"```
 " * Main.indentation * raw"where ``B := (\nabla\Psi^d)^+\hat{B}`` and ``\bar{H}(z(t)) := H(\Psi^d(z(t))).``") 
 ```
@@ -114,9 +114,9 @@ Main.theorem(raw"For ``R = 0,`` model reduction of a lpH system with a symplecti
 ``(\nabla\Psi^d)^+ = \mathbb{J}_{2n}^T(\nabla\Psi^d)^T\mathbb{J}_{2N}`` is the [symplectic inverse](@ref "The Symplectic Solution Manifold").
 
 ```@eval
-Main.proof(raw"We have to proof that the dynamics of ``\Psi^d(z)``, that approximate ``\hat{z}``, are described by a lpH system. We first insert ``\bar{z}(t) \approx \Psi^d(z(t))`` into the first equation of ``\Sigma_{lpH}``:
+Main.proof(raw"We have to prove that the dynamics of ``\Psi^d(z)``, that approximate ``\hat{z}``, are described by a lpH system. We first insert ``\hat{z}(t) \approx \Psi^d(z(t))`` into the first equation of ``\Sigma_{lpH}``:
 " * Main.indentation * raw"```math
-" * Main.indentation * raw"(\nabla\Psi^d)\dot{z}(t) = \mathbb{J}_{2N}\nabla{}H(\Psi^d(z(t))) + Bu(t).
+" * Main.indentation * raw"(\nabla\Psi^d)\dot{z}(t) = \mathbb{J}_{2N}\nabla{}H(\Psi^d(z(t))) + \hat{B}u(t).
 " * Main.indentation * raw"```
 " * Main.indentation * raw"We then multiply the equation above with the *symplectic inverse* ``(\nabla\Psi^d)^+``:
 " * Main.indentation * raw"```math
@@ -164,9 +164,9 @@ Main.proof(raw"""Consider a reduced lpH system:
 """ * Main.indentation * raw"""```
 """ * Main.indentation * raw"""We then have in total:
 """ * Main.indentation * raw"""```math
-""" * Main.indentation * raw"""\tilde{\Sigma}_\mathrm{lpH}:\begin{cases} \frac{d}{dt}\mathcal{R}(z(t)) & = (\mathbb{J}_{2N} - \tilde{B})\nabla_{\mathcal{R}(z)}\bar{H} + \tilde{B}u(t) \\ \tilde{y}(t) & = \tilde{B}^Tu(t) \end{cases}
+""" * Main.indentation * raw"""\tilde{\Sigma}_\mathrm{lpH}:\begin{cases} \frac{d}{dt}\mathcal{R}(z(t)) & = (\mathbb{J}_{2N} - \tilde{R})\nabla_{\mathcal{R}(z)}\bar{H} + \tilde{B}u(t) \\ \tilde{y}(t) & = \tilde{B}^T\nabla_{\mathcal{R}(z)}\bar{H} \end{cases}
 """ * Main.indentation * raw"""```
-""" * Main.indentation * raw"""where  ``\tilde{R}|_{\mathcal{R}(z)} = (\nabla_z\mathcal{R})^TR(\nabla_z\mathcal{R}),`` ``\tilde{B} := (\nabla_z\mathcal{R})B`` and ``\bar{H} = H\circ\psi``.""")
+""" * Main.indentation * raw"""where  ``\tilde{R}|_{\mathcal{R}(z)} = (\nabla_z\mathcal{R})R(\nabla_z\mathcal{R})^T,`` ``\tilde{B} := (\nabla_z\mathcal{R})B`` and ``\bar{H} = H\circ\psi``.""")
 ```
 
 As was already discussed in [the section on Hamiltonian model order reduction](@ref "The Symplectic Solution Manifold") the encoder ``\Psi^e`` can be constructed such that it is exactly the local inverse ``\psi.`` This was done in e.g. [otto2023learning](@cite). Enforcing this for symplectic autoencoders is also [straightforward](@ref "The Symplectic Autoencoder").

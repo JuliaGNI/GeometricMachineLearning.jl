@@ -6,7 +6,7 @@ This definition is different from [feng1987symplectic, ge1988approximation](@cit
 
 ```@eval
 Main.definition(raw"""
-A multi-step method ``\varphi\times_T\mathbb{R}^{2n}\to\times_T\mathbb{R}^{2n}`` is called **symplectic** if it preserves the the symplectic product structure, i.e. if ``\hat{\varphi}`` is symplectic.""")
+A multi-step method ``\varphi:\times_T\mathbb{R}^{2n}\to\times_T\mathbb{R}^{2n}`` is called **symplectic** if it preserves the symplectic product structure, i.e. if ``\hat{\varphi}`` is symplectic.""")
 ```
 
 ```@eval
@@ -30,7 +30,7 @@ F(q^{(1)}, \ldots, q^{(T)}) = \frac{1}{2}\mathrm{Tr}(QAQ^T),
 where ``Q := [q^{(1)}, \ldots, q^{(T)}]`` is the concatenation of the vectors into a matrix. We therefore have for the gradient:
 
 ```math 
-\nabla_Qf = \frac{1}{2}Q(A + A^T) =: Q\bar{A},
+\nabla_QF = \frac{1}{2}Q(A + A^T) =: Q\bar{A},
 ```
 
 where ``\bar{A}\in\mathcal{S}_\mathrm{sym}(T)`` is a symmetric matrix. So the map performs:
@@ -39,7 +39,7 @@ where ``\bar{A}\in\mathcal{S}_\mathrm{sym}(T)`` is a symmetric matrix. So the ma
 [q^{(1)}, \ldots, q^{(T)}] \mapsto \left[ \sum_{i=1}^Ta_{1i}q^{(i)}, \ldots, \sum_{i=1}^Ta_{Ti}q^{(i)} \right] \text{ for } a_{ji} = [\bar{A}]_{ji}.
 ```
 
-Note that there is still a reweighting of the input vectors performed with this linear symplectic attention, like in [standard attention](@ref "Reweighting of the Input Sequence ") and [volume-preserving attention](@ref "Volume-Preserving Attention"), but the crucial difference is that the coefficients ``a_{ji}`` here are fixed and not computed as the result of a softmax or a [Cayley transform](@ref "The Cayley Transform"). We hence call this attention mechanism *linear symplectic attention* as it performs a linear reweighting of the input vectors. We distinguish it from the [standard attention mechanism](@ref "The Attention Layer"), which computes coefficients that depend on the input nonlinearly.
+Note that there is still a reweighting of the input vectors performed with this linear symplectic attention, like in [standard attention](@ref "Reweighting of the Input Sequence") and [volume-preserving attention](@ref "Volume-Preserving Attention"), but the crucial difference is that the coefficients ``a_{ji}`` here are fixed and not computed as the result of a softmax or a [Cayley transform](@ref "The Cayley Transform"). We hence call this attention mechanism *linear symplectic attention* as it performs a linear reweighting of the input vectors. We distinguish it from the [standard attention mechanism](@ref "The Attention Layer"), which computes coefficients that depend on the input nonlinearly.
 
 ## Library Functions
 
